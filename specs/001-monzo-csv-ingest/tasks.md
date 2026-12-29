@@ -1,0 +1,207 @@
+---
+
+description: "Task list for Monzo CSV ingest (E2-R1)"
+---
+
+# Tasks: Monzo CSV ingest
+
+**Input**: Design documents from `/specs/001-monzo-csv-ingest/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Tests**: Included per constitution II and plan.md (golden parsing, Infrastructure session behaviour, quickstart filters). Not strict TDD ordering unless a task states otherwise.
+
+**Organization**: Tasks grouped by user story for independent implementation and testing.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies on incomplete tasks)
+- **[Story]**: User story label for story-phase tasks only
+
+## Path Conventions
+
+Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Import`, `src/Potsure.Data`, `src/Potsure.Web/Features/Import`, `tests/Potsure.Statements.Tests`, `tests/Potsure.Infrastructure.Tests`.
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Align shared constants and documentation references before entity and orchestration work.
+
+- [ ] T001 Confirm branch `001-monzo-csv-ingest` and feature artefacts under `specs/001-monzo-csv-ingest/` match `plan.md` structure
+- [ ] T002 [P] Add documented v1 import limits (10 MiB, 50 000 data rows per `research.md`) as named constants used by web and Statements preflight in `src/Potsure.Statements/` (new or existing limits type) and ensure `src/Potsure.Web/Security/UserInputSanitizer.cs` references the same size cap
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Session aggregate, persistence graph, and outcome contract types required before any user story.
+
+**CRITICAL**: No user story implementation should merge without this phase complete.
+
+- [ ] T003 Add `StatementImportSessionEntity` with fields per `data-model.md` `StatementImportSession` (`Id`, `OwnerKey`, `StartedAt`, `CompletedAt`, `AcceptedCount`, `DuplicateCount`, `FailedRowCount`, `AmbiguityWarningCount`, `OutcomeSummaryJson`) in `src/Potsure.Data/Entities/PotsureEntities.cs`
+- [ ] T004 Extend `StatementUploadEntity` with `ImportSessionId` and `AmbiguityWarningCount`; confirm existing entity already maps `StatementUpload.Id`, `StatementUpload.OwnerKey`, `StatementUpload.FileName`, `StatementUpload.Status`, `StatementUpload.ImportedCount`, `StatementUpload.SkippedCount`, `StatementUpload.DedupedCount`, `StatementUpload.CreatedAt`, `StatementUpload.SkippedReasonsJson` per `data-model.md` in `src/Potsure.Data/Entities/PotsureEntities.cs`
+- [ ] T005 Extend `MonzoAccountAssociationEntity` with `EstablishedAt` and ensure `Id`, `OwnerKey`, `DisplayName` map per `data-model.md` `MonzoAccountAssociation.EstablishedAt`, `MonzoAccountAssociation.Id`, `MonzoAccountAssociation.OwnerKey`, `MonzoAccountAssociation.DisplayName` in `src/Potsure.Data/Entities/PotsureEntities.cs`
+- [ ] T006 Register import sessions on `UserStateDocument` and navigation from session to uploads in `src/Potsure.Data/Documents/UserStateDocument.cs`
+- [ ] T007 Migrate document schema for new session entity and extended fields in `src/Potsure.Infrastructure/Persistence/DocumentSchemaMigrator.cs`
+- [ ] T008 Wire session collection and upload `ImportSessionId` in `src/Potsure.Infrastructure/Persistence/PotsureUserStateContext.cs` and `src/Potsure.Infrastructure/Persistence/UserStateGraphHydrator.cs`
+- [ ] T009 [P] Add session outcome DTOs (`StatementImportSessionResult`, `FileImportResult`, `RowMessage`, status enum) matching `specs/001-monzo-csv-ingest/contracts/statement-import-outcome.md` in `src/Potsure.Infrastructure/Features/Import/` (new file such as `StatementImportOutcomeModels.cs`); document mapping from contract `FileImportResult.Status` values to persisted `data-model.md` `StatementUpload.Status` (`Rejected*` contract codes surface in DTO/messages; storage uses `Failed`/`Completed`/`RolledBack` per data model)
+- [ ] T010 [P] Add `StatementImportSessionRepository` or extend `StatementUploadRepository` for session CRUD in `src/Potsure.Infrastructure/Persistence/Repositories/`
+- [ ] T011 Introduce session-aware import entry point (e.g. `ImportSessionAsync` accepting ordered file streams) on `StatementImportService` in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs`, keeping single-file `ImportAsync` delegating or wrapping until UI migrates
+- [ ] T012 Register any new import services in `src/Potsure.Infrastructure/DependencyInjection.cs`
+
+**Checkpoint**: Persistence and outcome types exist; orchestrator API callable from tests with one stub file.
+
+---
+
+## Phase 3: User Story 1 - Bring bank history into the app (Priority: P1) MVP
+
+**Goal**: Multi-file Monzo CSV upload in one session, per-file validation independence, transactions persisted with single-account association, no minimum history length.
+
+**Independent Test**: Per `spec.md` US1: upload valid fixture(s), confirm countable imported transactions and session summary; multi-file batch imports valid siblings when one file fails layout.
+
+### Implementation for User Story 1
+
+- [ ] T013 [P] [US1] Update `MonzoAccountValidator` so identity-absent exports no longer return `ConfirmationRequired` after successful layout; establish association on first success per `research.md` in `src/Potsure.Statements/MonzoAccountValidator.cs` (`data-model.md` `MonzoAccountAssociation.AccountFingerprint`, `MonzoAccountAssociation.ConfirmedByUser`)
+- [ ] T014 [US1] Persist `MonzoAccountAssociation` on first successful file in session per `data-model.md` `MonzoAccountAssociation.Id`, `MonzoAccountAssociation.OwnerKey`, `MonzoAccountAssociation.DisplayName`, `MonzoAccountAssociation.EstablishedAt`, `MonzoAccountAssociation.AccountFingerprint` in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs`
+- [ ] T015 [US1] Implement ordered multi-file loop: create `StatementImportSession` with `StatementImportSession.Id`, `StatementImportSession.OwnerKey`, `StatementImportSession.StartedAt`; one `StatementUpload` per file with `ImportSessionId`; initialise and update `StatementUpload.ImportedCount` and `StatementUpload.SkippedCount` per file outcome; user batch order preserved per FR-005 in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs` (`data-model.md` fields above plus `StatementUpload.Id`, `StatementUpload.OwnerKey`, `StatementUpload.ImportSessionId`, `StatementUpload.FileName`, `StatementUpload.CreatedAt`)
+- [ ] T016 [US1] Enforce independent per-file layout rejection (no transactions stored for failed file; continue siblings) using `MonzoAccountValidator.IsMonzoLayout` and contracts in `specs/001-monzo-csv-ingest/contracts/monzo-csv-layout.md` within session orchestration in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs` (`data-model.md` `StatementUpload.Status`)
+- [ ] T017 [US1] Map accepted rows to `TransactionEntity` per `data-model.md` `Transaction.TransactionDate`, `Transaction.TransactionTime`, `Transaction.Amount`, `Transaction.Currency`, `Transaction.Type`, `Transaction.Name`, `Transaction.Description`, `Transaction.MonzoTransactionId`, `Transaction.Kind`, `Transaction.DedupeKey`, `Transaction.UploadBatchId` without inventing optional values when absent in source (FR-004) in import path inside `StatementImportService`
+- [ ] T018 [US1] Delete ephemeral temp paths in `finally` blocks after parse; never persist raw CSV bytes (FR-012) in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs`
+- [ ] T019 [US1] Replace single-file retention (`files[^1]`) with ordered multi-file selection and session import call in `src/Potsure.Web/Features/Import/Pages/ImportWizard.razor.cs` and `ImportWizard.razor`
+- [ ] T020 [US1] Display session-level `StatementImportSessionResult` (totals and per-file lines) in `src/Potsure.Web/Features/Import/Components/ImportSummaryView.razor`
+- [ ] T021 [US1] Add Infrastructure test multi-file session: valid + `not-monzo-layout.csv` rejects one file only in `tests/Potsure.Infrastructure.Tests/` (new `StatementImportSessionTests.cs` or extend existing import tests)
+
+**Checkpoint**: First-time and multi-file happy path works in UI; SC-004 style manual check via quickstart section 3.
+
+---
+
+## Phase 4: User Story 2 - Add more statements without double counting (Priority: P2)
+
+**Goal**: Cross-upload and cross-file de-duplication, batch-order wins, unchanged stored records on duplicate.
+
+**Independent Test**: Per `spec.md` US2: two uploads with overlapping IDs; single stored transaction; duplicate count in outcome.
+
+### Implementation for User Story 2
+
+- [ ] T022 [P] [US2] Align fallback de-duplication key to date + amount + normalised `Name` (not description-only) in `src/Potsure.Statements/TransactionDeduplicator.cs` and related types under `src/Potsure.Statements/Deduplication/` (`data-model.md` `Transaction.DedupeKey`, `Transaction.Name`)
+- [ ] T023 [US2] Within-file duplicate `Transaction ID`: keep first row in file order, skip later with stated duplicate reason per FR-005 in `src/Potsure.Statements/TransactionDeduplicator.cs` or orchestration row loop in `StatementImportService`
+- [ ] T024 [US2] Maintain in-memory dedupe index across files in session order plus existing owner keys (`MonzoTransactionId` and `DedupeKey`) per `data-model.md` de-duplication index in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs`
+- [ ] T025 [US2] On recognised duplicate: skip insert, increment `StatementUpload.DedupedCount` and `StatementImportSession.DuplicateCount`, do not mutate stored `TransactionEntity` per `data-model.md` `StatementUpload.DedupedCount`
+- [ ] T026 [US2] Implement fallback ambiguity: query multiple stored candidates with same date, amount, name; import row as new; emit `AcceptedWithAmbiguity` (increment `AmbiguityWarningCount`, not failed/duplicate) per contracts in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs` (`data-model.md` `StatementImportSession.AmbiguityWarningCount`, `StatementUpload.AmbiguityWarningCount`)
+- [ ] T027 [P] [US2] Extend golden/fixture tests for in-file ID duplicates and fallback file order in `tests/Potsure.Statements.Tests/TransactionDeduplicatorTests.cs` and fixtures under `tests/Potsure.Statements.Tests/Fixtures/`
+- [ ] T028 [US2] Extend `OverlappingImportsThroughStatementImportService_DedupeAndPreserveManualOverride` or add session-order dedupe test in `tests/Potsure.Infrastructure.Tests/ReimportAssignmentMemoryTests.cs` or `StatementImportSessionTests.cs`
+
+**Checkpoint**: Re-upload and overlapping batch scenarios match SC-002; quickstart section 3 step 5 (second upload duplicates).
+
+---
+
+## Phase 5: User Story 3 - Understand failures and reject unsafe files (Priority: P3)
+
+**Goal**: Clear rejection for wrong layouts, row-level failures, limits, account conflict, and per-file rollback on unexpected stop.
+
+**Independent Test**: Per `spec.md` US3: non-Monzo CSV zero rows; invalid rows listed; over-limit whole-file reject; simulated mid-file failure rolls back that file only.
+
+### Implementation for User Story 3
+
+- [ ] T029 [P] [US3] Enforce 50 000 data-row cap after layout validation and before row import with whole-file reject per `contracts/monzo-csv-layout.md` in `src/Potsure.Statements/MonzoImportValidator.cs` or `MonzoCsvParser.cs`
+- [ ] T030 [US3] Reject non-GBP rows individually; persist valid GBP rows; record reasons in skip JSON per FR-011 in parse/import path (`data-model.md` `Transaction.Currency`, `StatementUpload.SkippedReasonsJson`)
+- [ ] T031 [US3] Block file on conflicting account fingerprint with zero new transactions and user-visible one-account message per FR-010 in `src/Potsure.Statements/MonzoAccountValidator.cs` and orchestration (`data-model.md` `MonzoAccountAssociation.AccountFingerprint`)
+- [ ] T032 [US3] Handle header-only or empty files with file-level outcome message and no phantom transactions in `src/Potsure.Infrastructure/Features/Import/StatementImportService.cs`
+- [ ] T033 [US3] On unexpected failure mid-file: roll back transactions and upload for that file only (`StatementUploadStatus.Failed` or `RolledBack`); leave prior files in session committed per FR-013 in `StatementImportService` using `UserStateExecutionStrategy` (`data-model.md` `StatementUpload.Status`)
+- [ ] T034 [US3] Aggregate row-level outcomes so every data row is counted exactly once; set `StatementImportSession.CompletedAt` when all files are terminal; roll up `StatementImportSession.AcceptedCount`, `StatementImportSession.FailedRowCount`, and ambiguity totals; optionally persist `StatementImportSession.OutcomeSummaryJson`; keep `StatementUpload.ImportedCount` and `StatementUpload.SkippedCount` aligned per `contracts/statement-import-outcome.md` invariants in `StatementImportService`
+- [ ] T035 [US3] Surface per-row and file-level UK English messages in UI without raw CSV in `src/Potsure.Web/Features/Import/Components/ImportSummaryView.razor`
+- [ ] T036 [P] [US3] Add or extend golden tests for non-GBP row, layout rejection, and limits using fixtures in `tests/Potsure.Statements.Tests/MonzoCsvParserTests.cs` and `MonzoAccountValidatorTests.cs`
+- [ ] T037 [US3] Add Infrastructure test for simulated mid-file failure rollback with sibling file success in `tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`
+- [ ] T038 [US3] Add Infrastructure test for over-limit file rejection with sibling import in `tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`
+
+**Checkpoint**: quickstart sections 4–5 and SC-001, SC-003 spot checks pass.
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+**Purpose**: Documentation, export compatibility, and end-to-end validation.
+
+- [ ] T039 [P] Map `StatementImportSessionResult` fields into export snapshot if user-facing export lists imports in `src/Potsure.Infrastructure/Features/Export/ExportSnapshotBuilder.cs` (preserve semantic fields from contract)
+- [ ] T040 [P] Add XML documentation on new public import APIs per constitution V in `src/Potsure.Infrastructure/Features/Import/` and touched `Potsure.Statements` public types
+- [ ] T041 Remove or narrow obsolete account-confirmation UI paths that contradict FR-010 in `src/Potsure.Web/Features/Import/Pages/ImportWizard.razor` when T013/T019 complete
+- [ ] T044 Add or extend Playwright (C#) test project (central package management in `Directory.Packages.props` when implementing) with one end-to-end journey: navigate to `/import`, upload `tests/Potsure.Statements.Tests/Fixtures/monzo-golden-valid.csv`, assert session outcome shows expected accepted count (constitution II, FR-001)
+- [ ] T045 [P] Add Playwright or Infrastructure import timing assertion: typical fixture (`monzo-golden-valid.csv`, fewer than 500 data rows) completes import within 30 seconds wall-clock (SC-005); document relaxed threshold or `[Trait]` skip for slow CI agents if needed in test code
+- [ ] T042 Run `specs/001-monzo-csv-ingest/quickstart.md` commands (`dotnet test` Monzo and Import filters, Playwright when T044–T045 complete, manual AppHost spot checks)
+- [ ] T043 Run PR verification gates from `AGENTS.md` (`scripts/verify-no-em-dash.sh`, `dotnet format`, build, test) after T044–T045 when Playwright is on the solution filter
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: No dependencies.
+- **Foundational (Phase 2)**: Depends on Setup; **blocks all user stories**.
+- **User Story 1 (Phase 3)**: Depends on Foundational; MVP.
+- **User Story 2 (Phase 4)**: Depends on Foundational; integrates with US1 session loop (complete US1 orchestration before dedupe ambiguity in production UI).
+- **User Story 3 (Phase 5)**: Depends on Foundational; can overlap US2 in Statements layer (T029–T031) once T011 exists.
+- **Polish (Phase 6)**: Depends on user stories required for slice sign-off (US1–US3); T044–T045 before T042–T043.
+
+### User Story Dependencies
+
+| Story | Depends on | Notes |
+|-------|------------|--------|
+| US1 (P1) | Phase 2 | No other story required for MVP |
+| US2 (P2) | Phase 2, US1 session loop (T015) | Dedupe needs multi-file order from US1 |
+| US3 (P3) | Phase 2 | Rollback/limit tests need session API from T011; UI messaging best after T020 |
+
+### Within Each User Story
+
+- Statements/parser changes (marked [P]) can proceed in parallel with Data entities only before orchestration wires them.
+- Orchestration tasks T014–T018 depend on T003–T012.
+- Web tasks T019–T020 depend on T009 and T011.
+
+### Parallel Opportunities
+
+- Phase 1: T002 parallel with T001.
+- Phase 2: T009, T010 parallel after T003–T006 sketched.
+- Phase 4: T022 and T027 parallel.
+- Phase 5: T029 and T036 parallel.
+- Phase 6: T039, T040, and T045 parallel (T045 after T044 if Playwright-only).
+- Different stories: After Phase 2, one developer can own Statements limits (US3 T029) while another builds US1 web (T019).
+
+---
+
+## Parallel Example: User Story 1
+
+```bash
+# After Phase 2 checkpoint:
+# Developer A: T013 MonzoAccountValidator + T014 association persistence
+# Developer B: T019 ImportWizard multi-file UI (stub orchestrator in tests until T015 lands)
+# Developer C: T021 Infrastructure multi-file rejection test (against T015 when ready)
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Story 1 only)
+
+1. Complete Phase 1–2.
+2. Complete Phase 3 (US1).
+3. **STOP and validate** via quickstart sections 1–3.
+4. Demo first-time import without requiring three months of history.
+
+### Incremental Delivery
+
+1. Foundation → US1 (import works) → US2 (trustworthy dedupe) → US3 (failure transparency) → Polish.
+
+### Suggested MVP scope
+
+- **MVP (demo only)**: Phases 1–3 (tasks T001–T021) proves first-time multi-file ingest in the UI. **Slice sign-off requires Phases 1–6**: US2 (FR-005 ambiguity warnings), US3 (FR-009 limits, FR-013 rollback, FR-011 row currency), polish, and constitution II Playwright (T044–T045).
+
+---
+
+## Notes
+
+- `TransferExcludedCount`: existing classifier path unchanged in E2-R1; no new task unless import mapping changes (`data-model.md` `StatementUpload.TransferExcludedCount`).
+- Playwright E2E for `/import` is required in this slice via T044–T045 (constitution II); quickstart section 3 remains optional manual confirmation alongside automated journeys.
+- Phase 6 task IDs are ordered by dependency (T044–T045 before T042–T043), not numeric sort.
+- Every task ID uses strict checklist format for `/speckit-implement` consumption.

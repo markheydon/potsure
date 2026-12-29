@@ -12,6 +12,8 @@
 
 ## Clarifications
 
+Clarification sessions use the calendar date when each batch of answers was recorded. **Created** (2025-12-29) is the feature start; **Session 2026-12-29** captures plan-phase refinements.
+
 ### Session 2026-12-29
 
 - Q: When de-duplication fallback finds more than one stored transaction with the same date, amount, and payee or name, should the importer reject that CSV row or store it as a new transaction? → A: Store as a new transaction; surface an ambiguity warning in the import outcome (not a failed row).
@@ -84,7 +86,7 @@ The user accidentally selects a non-Monzo CSV, a corrupted file, or a Monzo expo
 ### Edge Cases
 
 - Empty CSV or header-only file: user sees a clear message; no phantom transactions.
-- Very large multi-year upload in one session: user receives progress or completion feedback so they know processing finished; outcome still reports accepted, duplicate, and failed counts.
+- Very large multi-year upload in one session: v1 delivers **completion** feedback (session outcome summary when processing finishes) rather than a live in-session progress indicator; outcome still reports accepted, duplicate, and failed counts.
 - Later upload appears to be from a different Monzo account than earlier uploads: block the entire file before storing new transactions; explain the one-account-per-user rule; do not offer override or confirmation to import despite conflicting account identity.
 - Export with no account identity field: treat a successful parse as belonging to the user's linked Monzo account; first successful import establishes the association; subsequent uploads without identity data proceed without an extra confirmation step unless the file later exposes an identity that conflicts with the established association.
 - Mixed batch in one session (some valid Monzo files, some unsupported layouts): each file is validated and processed independently; unsupported files are rejected with no transactions stored from those files; valid files in the same session still import and contribute to the session outcome summary.
