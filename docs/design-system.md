@@ -43,7 +43,7 @@ Use `BbButton`, `BbInput`, `BbDataTable`, `BbAlert`, and chart components direct
 
 - Prefer BlazorBlueprint layout utilities with the `bb:` prefix in Razor `class` attributes.
 - The app may compile a small Tailwind bundle in `wwwroot/css/` for unprefixed utilities used on shell markup; do not `@source` the BlazorBlueprint package from that build.
-- Load order in `App.razor`: Potsure theme CSS, then `blazorblueprint.css`, then app CSS. Keep `theme-init.js` as a blocking script after stylesheets.
+- Load order in `App.razor`: Potsure theme CSS, then `css/potsure-components.css`, then `blazorblueprint.css`, then `css/app.css`. Keep `theme-init.js` as a blocking script after stylesheets.
 
 ## Accessibility and themes
 

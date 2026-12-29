@@ -174,7 +174,9 @@ else if (_summary is not null)
             @foreach (CategoryPeriodSummary row in _summary.Value.Categories)
             {
                 <BbItem>
-                    <BbItemTitle>@FormatKind(row.Kind): allocation @(row.NotSet ? "not set" : UkCurrencyDisplay.Format(row.Allocation?.Amount ?? 0m)), recorded funding @UkCurrencyDisplay.Format(row.RecordedFunding.Amount), actual @UkCurrencyDisplay.Format(row.ActualActivity.Amount), under/over @(row.NotSet ? "not set" : UkCurrencyDisplay.Format(row.UnderOver?.Amount ?? 0m)).</BbItemTitle>
+                    <BbItemTitle>
+                        @FormatKind(row.Kind): allocation @(row.NotSet ? "not set" : UkCurrencyDisplay.Format(row.Allocation?.Amount ?? 0m)), recorded funding @UkCurrencyDisplay.Format(row.RecordedFunding.Amount), actual @UkCurrencyDisplay.Format(row.ActualActivity.Amount), variance <PotsureUnderOver Amount="@row.UnderOver?.Amount" NotSet="@row.NotSet" />.
+                    </BbItemTitle>
                 </BbItem>
             }
         </BbItemGroup>
