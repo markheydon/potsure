@@ -1,7 +1,9 @@
 # Goals
 
 **Project:** Potsure  
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-29
+
+Detailed v1 behaviour: [docs/product-specification.md](docs/product-specification.md). Delivery slices: [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -73,5 +75,6 @@ Stop investing in the current direction if:
 
 | Date | Change | Reason |
 |------|--------|--------|
+| 2026-12-29 | Pointed detailed behaviour at the captured product specification and programme roadmap | Planning reset |
 | 2026-11-02 | Replaced template placeholders with Potsure goals and success criteria | Product definition |
 | (prior) | Initial draft from csharp-oss-template | New repository |

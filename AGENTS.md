@@ -6,12 +6,14 @@ Repository-specific operating rules for AI coding agents.
 
 Read before non-trivial changes:
 
+- `docs/product-specification.md` - captured v1 product specification
 - `GOALS.md`
 - `SCOPE.md`
+- `ROADMAP.md` - programme epics and slice order
 - `CONVENTIONS.md`
-- `.specify/memory/constitution.md` - non-negotiable mandates; wins over other docs until amended
-- Active feature under `specs/` (see `.specify/feature.json`, e.g. `specs/001-potsure-v1/`)
-- `adr/` - accepted decisions
+- `.specify/memory/constitution.md` - non-negotiable mandates once regenerated; constitution regeneration is pending and owned by the repository owner
+- Active feature under `specs/` (see `.specify/feature.json` when a numbered slice is in progress)
+- `adr/` - accepted decisions, once recorded
 
 `plan/FEEDBACK.md` holds manual testing notes and ideas only. It is **not** product direction, a backlog, or a substitute for the active feature spec. Do not implement or steer Spec Kit from it unless the user explicitly promotes an item into `specs/`.
 
@@ -26,8 +28,7 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 
 ## Aspire & dependencies
 
-Constitution mandates (see `.specify/memory/constitution.md`, *Development Workflow & Quality
-Gates*) apply to all agents. Operational expectations:
+After the constitution is regenerated, its mandates apply to all agents. Until then, follow [docs/product-specification.md](docs/product-specification.md) for product intent and [CONVENTIONS.md](CONVENTIONS.md) for coding rules. Operational expectations:
 
 ### Aspire AppHost resources
 
@@ -70,7 +71,7 @@ dotnet test Potsure.slnx -c Release
 
 Workflow commands: `.cursor/commands/` (e.g. `do-implement.md`). Skills: `.cursor/skills/speckit-*`. Do not edit `.specify/` or Spec Kit skill sources unless the user explicitly asks.
 
-Typical flow: `/speckit-constitution` → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → implement (optional analyze/converge steps).
+Typical flow: regenerate the constitution with `/speckit-constitution` → pick the next slice from [ROADMAP.md](ROADMAP.md) → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → implement (optional analyze/converge steps). Do not start `/speckit-specify` until the constitution has been regenerated.
 
 ## Skills
 

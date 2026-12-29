@@ -1,6 +1,6 @@
 # Contributing
 
-Read [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md).
+Read [docs/product-specification.md](docs/product-specification.md), [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [ROADMAP.md](ROADMAP.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md).
 
 ## Development
 
@@ -12,7 +12,7 @@ dotnet build Potsure.slnx -c Release -warnaserror
 dotnet test Potsure.slnx -c Release --no-build
 ```
 
-Automated coverage is layered unit and integration tests under `tests/Potsure.*.Tests` (golden parsing, budgeting maths, infrastructure, hosted Identity HTTP). Manual UI checks follow [specs/001-potsure-v1/quickstart.md](specs/001-potsure-v1/quickstart.md). See [CONVENTIONS.md](CONVENTIONS.md) (Testing) and constitution Principle II.
+Automated coverage is layered unit and integration tests under `tests/Potsure.*.Tests` (golden parsing, budgeting maths, infrastructure, hosted Identity HTTP). Manual checks follow the acceptance outcomes in [docs/product-specification.md](docs/product-specification.md) and the active slice quickstart once that slice exists. See [CONVENTIONS.md](CONVENTIONS.md) (Testing).
 
 ## Pull requests
 

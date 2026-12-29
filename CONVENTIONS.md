@@ -84,7 +84,7 @@ Add folders (`samples/`, `docs/`, AppHost, etc.) as the product grows. Update th
 
 ## Testing
 
-Align with [.specify/memory/constitution.md](.specify/memory/constitution.md) Principle II.
+Align with the regenerated constitution once it exists. Until then, keep golden parsing tests and independently verified budgeting results as described in [docs/product-specification.md](docs/product-specification.md).
 
 - **xUnit v3** with Microsoft.Testing.Platform.
 - **NSubstitute** when mocks are required.

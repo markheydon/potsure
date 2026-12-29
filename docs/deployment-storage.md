@@ -10,7 +10,7 @@ Potsure v1 persists financial and hosted Identity data in a **private Azure Blob
 | Web client | `AddAzureBlobContainerClient("userdata")` (reference name must match AppHost) |
 | Local emulator | Azurite with persistent volume `potsure-userdata` |
 
-Blob layout is defined in `specs/001-potsure-v1/contracts/user-state-document.md`.
+Blob layout for the current running store is described in the Document schema section below.
 
 ## Hosted
 

@@ -1,6 +1,6 @@
 # Spec Kit implement
 
-Run `/speckit-implement` for the active Potsure feature with repo-specific branch, parallelism, verification, and PR conventions—so you do not have to repeat the same instructions each time.
+Run `/speckit-implement` for the active Potsure feature with repo-specific branch, parallelism, verification, and PR conventions - so you do not have to repeat the same instructions each time.
 
 Honor any extra user message in this chat as `$ARGUMENTS` to the implement skill (scope, priorities, or constraints).
 
@@ -26,9 +26,9 @@ Run this command after `/speckit-tasks` when you are ready to write product code
 
 **Do not run this command when**
 
-- `tasks.md` is missing or incomplete — run `/speckit-tasks` first.
-- The goal is only to edit `spec.md` / `plan.md` / `tasks.md` — use [do-analyse-after-tasks.md](./do-analyse-after-tasks.md) (optional) or the relevant `/speckit-*` step instead.
-- The goal is only post-implementation gap analysis — use `/speckit-converge` (optional); that is separate from this command.
+- `tasks.md` is missing or incomplete - run `/speckit-tasks` first.
+- The goal is only to edit `spec.md` / `plan.md` / `tasks.md` - use [do-analyse-after-tasks.md](./do-analyse-after-tasks.md) (optional) or the relevant `/speckit-*` step instead.
+- The goal is only post-implementation gap analysis - use `/speckit-converge` (optional); that is separate from this command.
 
 Do **not** edit `.specify/` or Spec Kit skill files unless the user explicitly asks (see [AGENTS.md](../../AGENTS.md)).
 
@@ -38,13 +38,13 @@ Read and follow [.cursor/skills/speckit-implement/SKILL.md](../skills/speckit-im
 
 ### Feature branch and clean starting point
 
-1. If the current branch is `main` (or the repository default branch), create and check out the feature branch named in `spec.md` (for example `001-potsure-v1`).
+1. If the current branch is `main` (or the repository default branch), create and check out the feature branch named in `spec.md` (for example `001-statement-import`).
 2. Commit or stash any outstanding work so implementation starts from a clean, feature-branch baseline. Invoking this command is explicit permission to **commit** preparatory changes on the feature branch when needed (messages should describe the prep work, not implementation yet).
 
 ### Implementation execution
 
 1. Execute `tasks.md` per the skill: phase order, dependencies, TDD where tasks require it, and mark completed items `[X]` in `FEATURE_DIR/tasks.md`.
-2. **Parallel tasks** — For each task marked `[P]` that can run without conflicting on the same files, delegate work to a **new subagent** (Task). Sequential tasks and tasks that touch the same files stay in this session (or one subagent at a time) to avoid merge conflicts.
+2. **Parallel tasks** - For each task marked `[P]` that can run without conflicting on the same files, delegate work to a **new subagent** (Task). Sequential tasks and tasks that touch the same files stay in this session (or one subagent at a time) to avoid merge conflicts.
 3. After meaningful batches of work (and before declaring done), from the repo root run per [AGENTS.md](../../AGENTS.md):
 
    ```shell
@@ -68,5 +68,5 @@ For merge readiness after implementation, the user may run [loop-code-review.md]
 
 ## Stop condition
 
-- **Done** — All required tasks in `tasks.md` are `[X]`, build/test pass, skill completion report delivered, and branch is pushed with a PR opened or updated as above. Optionally run [do-converge-after-implement.md](./do-converge-after-implement.md) to close spec/plan vs code gaps before review.
-- **Blocked** — Halt per the skill (checklist gate, failed task, missing prerequisite) and report what the user must decide or which `/speckit-*` step to rerun.
+- **Done** - All required tasks in `tasks.md` are `[X]`, build/test pass, skill completion report delivered, and branch is pushed with a PR opened or updated as above. Optionally run [do-converge-after-implement.md](./do-converge-after-implement.md) to close spec/plan vs code gaps before review.
+- **Blocked** - Halt per the skill (checklist gate, failed task, missing prerequisite) and report what the user must decide or which `/speckit-*` step to rerun.

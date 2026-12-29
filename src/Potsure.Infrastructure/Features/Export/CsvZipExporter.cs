@@ -107,7 +107,7 @@ public static class CsvZipExporter
             exportVersion = "1.0",
             format = "csv-zip",
             exportedAt = snapshot.ExportedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
-            schemaUrls = new[] { "specs/001-potsure-v1/contracts/export-formats.md" },
+            schemaUrls = new[] { "docs/product-specification.md" },
         };
         writer.Write(JsonSerializer.Serialize(metadata, MetadataSerializerOptions));
     }

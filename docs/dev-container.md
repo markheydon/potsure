@@ -38,7 +38,7 @@ A Docker volume named `x509stores` is mounted at `/home/vscode/.dotnet/corefx/cr
 
 ### Browsers on the Windows or macOS host
 
-The removed `scripts/export-dev-cert-for-windows-host.sh` workflow (public cert under `.local/aspnetcore-localhost.crt` and `Import-Certificate` on Windows) is **not** part of the current setup. For manual validation from a **host** browser, prefer the **HTTP** web URL shown on the Aspire dashboard (see [specs/001-potsure-v1/quickstart.md](../specs/001-potsure-v1/quickstart.md)) or run the browser inside the Dev Container. HTTPS to forwarded `localhost` ports from the host may still show certificate warnings unless you trust the dev cert on the host yourself.
+The removed `scripts/export-dev-cert-for-windows-host.sh` workflow (public cert under `.local/aspnetcore-localhost.crt` and `Import-Certificate` on Windows) is **not** part of the current setup. For manual validation from a **host** browser, prefer the **HTTP** web URL shown on the Aspire dashboard, or run the browser inside the Dev Container. HTTPS to forwarded `localhost` ports from the host may still show certificate warnings unless you trust the dev cert on the host yourself.
 
 ## Related files
 

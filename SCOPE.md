@@ -1,9 +1,9 @@
 # Scope
 
 **Project:** Potsure  
-**Last updated:** 2026-11-02
+**Last updated:** 2026-12-29
 
-Boundaries below support [GOALS.md](GOALS.md). Detailed v1 behaviour lives in feature specifications; this file states what the product is for and what it deliberately excludes.
+Boundaries below support [GOALS.md](GOALS.md). Detailed v1 behaviour lives in [docs/product-specification.md](docs/product-specification.md); this file states what the product is for and what it deliberately excludes. Delivery slices: [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -11,7 +11,7 @@ Boundaries below support [GOALS.md](GOALS.md). Detailed v1 behaviour lives in fe
 
 Aligned with **G1–G6**:
 
-- **Statement import:** Upload bank statement files, map fields explicitly, import transactions with de-duplication across overlapping uploads, and report errors without silent drops. **V1** (per [specs/001-potsure-v1/spec.md](specs/001-potsure-v1/spec.md)) is **Monzo-format CSV for a single account** only.
+- **Statement import:** Upload bank statement files, map fields explicitly, import transactions with de-duplication across overlapping uploads, and report errors without silent drops. **V1** is **Monzo-format CSV for a single account** only.
 - **Recurring patterns:** Suggest recurring income and expenses from history; users confirm, adjust, merge, split, or reject suggestions rather than typing every item from scratch.
 - **Budget model:** Fixed category set with **50/30/20** (default) or **75/15/10** presets; category allocations derived from budgeted income for the selected period.
 - **Period planning:** User-chosen budget period independent of pay schedule; default forecast horizon of three months; actual receipts kept separate from expected or planned income.
@@ -33,7 +33,7 @@ Do not implement without an explicit scope change.
 - Claiming costs are covered when funding timing or payment certainty is unknown.
 - Investment, debt consolidation, or credit-score features unrelated to category planning.
 
-Bank-specific import formats, deployment modes, and non-functional requirements may be narrowed further in specifications and ADRs without contradicting the goals above.
+Bank-specific import formats, deployment modes, and non-functional requirements may be narrowed further in slice specifications without contradicting the goals above.
 
 ---
 
@@ -41,5 +41,6 @@ Bank-specific import formats, deployment modes, and non-functional requirements 
 
 | Date | Change | Reason |
 |------|--------|--------|
+| 2026-12-29 | Pointed detailed behaviour at the captured product specification; removed the previous feature-spec citation | Planning reset |
 | 2026-11-02 | Defined Potsure v1 boundaries from product goals | Product definition |
 | (prior) | Initial draft from csharp-oss-template | New repository |
