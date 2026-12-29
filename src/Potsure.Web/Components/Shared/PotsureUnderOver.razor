@@ -1,6 +1,9 @@
 <span class="@RootClass" @attributes="AdditionalAttributes">
     <span class="bb:font-medium">@DirectionLabel</span>
-    <span class="bb:tabular-nums"><PotsureMoney Amount="@DisplayAmount" Absolute="true" /></span>
+    @if (!NotSet)
+    {
+        <span class="bb:tabular-nums"><PotsureMoney Amount="@DisplayAmount" Absolute="true" /></span>
+    }
 </span>
 
 @code {

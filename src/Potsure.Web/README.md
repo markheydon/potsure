@@ -1,6 +1,6 @@
 # Potsure.Web
 
-Blazor Server host for Potsure. Folder layout follows [ADR-0002](../../adr/adr-0002-feature-folder-source-layout.md) where adopted; UI identity follows [ADR-0001](../../adr/adr-0001-web-design-system.md).
+Blazor Server host for Potsure. Pages and feature UI use the feature-folder layout under `Features/`; see the table below. UI identity follows [ADR-0001](../../adr/adr-0001-web-design-system.md).
 
 | You are adding… | Location |
 |-----------------|----------|
