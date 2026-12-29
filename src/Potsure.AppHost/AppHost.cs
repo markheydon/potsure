@@ -12,7 +12,7 @@ var userdata = storage.AddBlobContainer("userdata", blobContainerName: "potsure-
 var web = builder.AddDotnetProject("web", "../Potsure.Web/Potsure.Web.csproj")
     .WithExternalHttpEndpoints()
     .WithEndpoint("http", endpoint => endpoint.Port = 5191)
-    .WithHttpHealthCheck("/health")
+    .WithHttpHealthCheck("/health", statusCode: 200, endpointName: "http")
     .WithReference(userdata)
     .WaitFor(userdata)
     .WithEnvironment("Deployment__Mode", "Hosted")
