@@ -2,24 +2,57 @@
 
 <div class="bb:flex bb:flex-col bb:gap-6">
     <div class="bb:grid bb:gap-4 bb:sm:grid-cols-2 bb:lg:grid-cols-4">
-        <PotsureStatTile Label="New transactions" Value="@Summary.ImportedCount.ToString()" Icon="circle-check" />
-        <PotsureStatTile Label="Skipped rows" Value="@Summary.SkippedCount.ToString()" Icon="skip-forward" />
-        <PotsureStatTile Label="Already imported" Value="@Summary.DedupedCount.ToString()" Icon="copy" />
-        <PotsureStatTile Label="Transfers excluded" Value="@Summary.TransferExcludedCount.ToString()" Icon="arrow-left-right" />
+        <PotsureStatTile Label="New transactions" Value="@Session.AcceptedCount.ToString()" Icon="circle-check" />
+        <PotsureStatTile Label="Failed rows" Value="@Session.FailedRowCount.ToString()" Icon="skip-forward" />
+        <PotsureStatTile Label="Already imported" Value="@Session.DuplicateCount.ToString()" Icon="copy" />
+        <PotsureStatTile Label="Ambiguity warnings" Value="@Session.AmbiguityWarningCount.ToString()" Icon="triangle-alert" />
     </div>
 
-    @if (Summary.SkippedReasons.Count > 0)
+    @if (Session.Files.Count > 1)
     {
-        <PotsureSection Title="Skipped rows" Description="These rows could not be added.">
+        <PotsureSection Title="Files in this session" Description="Each file was processed in the order you selected.">
             <BbItemGroup>
-                @foreach (string reason in Summary.SkippedReasons)
+                @foreach (FileImportResult file in Session.Files)
                 {
                     <BbItem>
-                        <BbItemTitle>@reason</BbItemTitle>
+                        <BbItemTitle>@file.FileName</BbItemTitle>
+                        <BbItemDescription>
+                            @DescribeFileOutcome(file)
+                        </BbItemDescription>
                     </BbItem>
                 }
             </BbItemGroup>
         </PotsureSection>
+    }
+
+    @{
+        IReadOnlyList<RowMessage> displayMessages = CollectDisplayMessages();
+    }
+    @if (displayMessages.Count > 0)
+    {
+        <PotsureSection Title="Row and file messages" Description="These rows or files need your attention.">
+            <BbItemGroup>
+                @foreach (RowMessage message in displayMessages)
+                {
+                    <BbItem>
+                        <BbItemTitle>@FormatRowMessage(message)</BbItemTitle>
+                    </BbItem>
+                }
+            </BbItemGroup>
+        </PotsureSection>
+    }
+
+    @if (Session.Messages.Count > 0)
+    {
+        <BbAlert Variant="AlertVariant.Warning">
+            <Icon><LucideIcon Name="triangle-alert" Size="18" /></Icon>
+            <ChildContent>
+                @foreach (string message in Session.Messages)
+                {
+                    <BbAlertDescription>@message</BbAlertDescription>
+                }
+            </ChildContent>
+        </BbAlert>
     }
 
     <BbCard>
@@ -28,7 +61,7 @@
             <BbCardDescription>@OutcomeDescription</BbCardDescription>
         </BbCardHeader>
         <BbCardContent>
-            @if (Summary.DedupedCount > 0)
+            @if (Session.DuplicateCount > 0)
             {
                 <BbTypographyMuted Class="bb:mb-4">
                     Rows marked as already imported match transactions from a previous upload. Potsure does not add them again.
@@ -45,7 +78,7 @@
         </BbCardContent>
         <BbCardFooter Class="bb:justify-end">
             <BbButton Variant="ButtonVariant.Outline" OnClick="OnImportAnother">
-                Import another file
+                Import more files
             </BbButton>
         </BbCardFooter>
     </BbCard>
@@ -53,10 +86,7 @@
 
 @code {
     [Parameter, EditorRequired]
-    public StatementImportSummary Summary { get; set; } = null!;
-
-    [Parameter]
-    public string? FileName { get; set; }
+    public StatementImportSessionResult Session { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public EventCallback OnImportAnother { get; set; }
@@ -65,39 +95,64 @@
     {
         get
         {
-            List<string> parts = new();
-
-            if (!string.IsNullOrWhiteSpace(FileName))
+            if (Session.AcceptedCount > 0 && Session.DuplicateCount > 0)
             {
-                parts.Add($"Processed {FileName}.");
+                return
+                    $"Added {Session.AcceptedCount} new transaction{(Session.AcceptedCount == 1 ? string.Empty : "s")}; " +
+                    $"{Session.DuplicateCount} row{(Session.DuplicateCount == 1 ? string.Empty : "s")} were already in Potsure.";
             }
 
-            if (Summary.ImportedCount > 0 && Summary.DedupedCount > 0)
+            if (Session.AcceptedCount > 0)
             {
-                parts.Add(
-                    $"Added {Summary.ImportedCount} new transaction{(Summary.ImportedCount == 1 ? string.Empty : "s")}; " +
-                    $"{Summary.DedupedCount} row{(Summary.DedupedCount == 1 ? string.Empty : "s")} were already in Potsure.");
-            }
-            else if (Summary.ImportedCount > 0)
-            {
-                parts.Add(
-                    $"Added {Summary.ImportedCount} new transaction{(Summary.ImportedCount == 1 ? string.Empty : "s")}.");
-            }
-            else if (Summary.DedupedCount > 0)
-            {
-                parts.Add(
-                    $"No new transactions were added; all {Summary.DedupedCount} row{(Summary.DedupedCount == 1 ? string.Empty : "s")} in this file were already imported.");
-            }
-            else if (Summary.SkippedCount > 0)
-            {
-                parts.Add("No transactions were imported. Check skipped rows above for details.");
-            }
-            else
-            {
-                parts.Add("Nothing new was found in this file.");
+                return $"Added {Session.AcceptedCount} new transaction{(Session.AcceptedCount == 1 ? string.Empty : "s")}.";
             }
 
-            return string.Join(" ", parts);
+            if (Session.DuplicateCount > 0)
+            {
+                return
+                    $"No new transactions were added; all {Session.DuplicateCount} row{(Session.DuplicateCount == 1 ? string.Empty : "s")} were already imported.";
+            }
+
+            if (Session.FailedRowCount > 0)
+            {
+                return "No transactions were imported. Check the messages above for details.";
+            }
+
+            return "Nothing new was found in these files.";
         }
     }
+
+    private static string DescribeFileOutcome(FileImportResult file) =>
+        file.Status switch
+        {
+            FileImportStatus.Completed =>
+                $"{file.AcceptedCount} accepted, {file.DuplicateCount} duplicates, {file.FailedRowCount} failed rows.",
+            FileImportStatus.RejectedLayout => "Rejected: unsupported layout.",
+            FileImportStatus.RejectedLimits => "Rejected: file exceeds size or row limits.",
+            FileImportStatus.RejectedAccount => "Rejected: different Monzo account.",
+            FileImportStatus.RolledBack => "Failed: no transactions were kept from this file.",
+            _ => $"{file.Status}: no transactions imported.",
+        };
+
+    private IReadOnlyList<RowMessage> CollectDisplayMessages()
+    {
+        List<RowMessage> messages = [];
+        foreach (FileImportResult file in Session.Files)
+        {
+            foreach (RowMessage row in file.RowMessages)
+            {
+                if (row.Kind is RowImportKind.Failed or RowImportKind.Duplicate or RowImportKind.AcceptedWithAmbiguity)
+                {
+                    messages.Add(row);
+                }
+            }
+        }
+
+        return messages;
+    }
+
+    private static string FormatRowMessage(RowMessage message) =>
+        message.RowNumber > 0
+            ? $"Row {message.RowNumber}: {message.Reason}"
+            : message.Reason;
 }

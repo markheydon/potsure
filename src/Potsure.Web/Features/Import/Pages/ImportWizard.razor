@@ -1,10 +1,11 @@
 ﻿@page "/import"
 @rendermode InteractiveServer
+@using Potsure.Statements
 
 <PageTitle>Import statement</PageTitle>
 
 <PotsurePageHeader Title="Import Monzo statement"
-                   Description="Upload a CSV export from Monzo to bring your transactions into Potsure."
+                   Description="Upload one or more CSV exports from Monzo in a single session."
                    HeadingLevel="1"
                    AdditionalAttributes="@(new Dictionary<string, object> { ["tabindex"] = "-1", ["id"] = "import-heading" })" />
 
@@ -14,31 +15,16 @@
         <Icon><BbSpinner AriaLabel="Importing" /></Icon>
         <ChildContent>
             <BbAlertTitle>Importing</BbAlertTitle>
-            <BbAlertDescription>Processing your CSV file…</BbAlertDescription>
+            <BbAlertDescription>Processing your CSV file@( _pendingFiles.Count > 1 ? "s" : string.Empty )…</BbAlertDescription>
         </ChildContent>
     </BbAlert>
 }
-else if (_summary is not null && !_awaitingAccountConfirmation)
+else if (_sessionResult is not null)
 {
-    <ImportSummaryView Summary="@_summary" FileName="@_selectedFileName" OnImportAnother="ResetWizard" />
+    <ImportSummaryView Session="@_sessionResult" OnImportAnother="ResetWizard" />
 }
 else
 {
-    @if (_awaitingAccountConfirmation)
-    {
-        <BbAlert Variant="AlertVariant.Warning">
-            <Icon><LucideIcon Name="triangle-alert" Size="18" /></Icon>
-            <ChildContent>
-                <BbAlertTitle>Confirm account</BbAlertTitle>
-                <BbAlertDescription>
-                    Monzo CSV exports do not include an account identifier, so we cannot match this file automatically on your first upload.
-                    Tick the box below to confirm this export is yours; we remember that link for future imports.
-                    There is no separate Monzo account settings page.
-                </BbAlertDescription>
-            </ChildContent>
-        </BbAlert>
-    }
-
     @if (_awaitingMappingConfirmation && _preview is not null)
     {
         <PotsureSection Title="Confirm column mapping"
@@ -53,6 +39,10 @@ else
             <BbTypographyMuted>
                 We detected a Monzo export with @_preview.ParsedRowCount row(s) ready to import
                 (@_preview.ParseErrorCount row(s) skipped due to validation errors).
+                @if (_pendingFiles.Count > 1)
+                {
+                    <span> Mapping applies to all @_pendingFiles.Count files in this session.</span>
+                }
             </BbTypographyMuted>
             <BbDataTable TData="string"
                            Data="@MappingRequiredHeaders"
@@ -110,42 +100,30 @@ else
     <section class="bb:space-y-4" aria-labelledby="import-heading">
         <BbCard Class="bb:w-full bb:max-w-4xl">
             <BbCardHeader>
-                <BbCardTitle>Upload CSV</BbCardTitle>
+                <BbCardTitle>Upload CSV files</BbCardTitle>
                 <BbCardDescription>
-                    Select a Monzo statement export (.csv). Rows that cannot be imported are listed in the summary.
+                    Select Monzo statement exports (.csv). You can add several files in one session; they are imported in the order shown.
                 </BbCardDescription>
             </BbCardHeader>
             <BbCardContent Class="bb:space-y-4">
                 <BbFileUpload Accept=".csv,text/csv"
-                              MaxFileSize="10485760"
-                              Multiple="false"
+                              MaxFileSize="@MonzoImportLimits.MaxUploadBytes"
+                              Multiple="true"
                               ShowPreview="false"
                               AutoUpload="false"
                               Disabled="@_isBusy"
                               Files="@_uploadFiles"
                               FilesChanged="OnUploadFilesChangedAsync" />
-                @if (!string.IsNullOrEmpty(_selectedFileName))
+                @if (_pendingFiles.Count > 0)
                 {
-                    <BbTypographyP>Selected: @_selectedFileName</BbTypographyP>
+                    <BbTypographyP>@_pendingFiles.Count file(s) selected.</BbTypographyP>
                 }
             </BbCardContent>
             <BbCardFooter Class="bb:justify-end bb:gap-2">
-                @if (_awaitingAccountConfirmation)
-                {
-                    <div class="bb:flex bb:items-center bb:gap-2">
-                        <BbCheckbox @bind-Checked="_accountConfirmed" Id="confirm-account" />
-                        <BbLabel For="confirm-account" Class="bb:font-normal">I confirm this export is from my Monzo account</BbLabel>
-                    </div>
-                    <BbButton Variant="ButtonVariant.Default"
-                              Disabled="@(!_accountConfirmed || _pendingFile is null)"
-                              OnClick="ConfirmAccountAndImportAsync">
-                        Confirm and import
-                    </BbButton>
-                }
-                else if (_awaitingMappingConfirmation)
+                @if (_awaitingMappingConfirmation)
                 {
                     <BbButton Variant="ButtonVariant.Default"
-                              Disabled="@(_pendingFile is null)"
+                              Disabled="@(_pendingFiles.Count == 0)"
                               OnClick="ConfirmMappingAsync">
                         Confirm mapping and import
                     </BbButton>
@@ -153,7 +131,7 @@ else
                 else
                 {
                     <BbButton Variant="ButtonVariant.Default"
-                              Disabled="@(_pendingFile is null)"
+                              Disabled="@(_pendingFiles.Count == 0)"
                               OnClick="ImportWithoutConfirmationAsync">
                         Import
                     </BbButton>

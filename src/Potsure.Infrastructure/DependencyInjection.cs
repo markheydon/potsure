@@ -18,6 +18,7 @@ public static class DependencyInjection
     {
         services.AddLogging();
         services.AddScoped<StatementUploadRepository>();
+        services.AddScoped<StatementImportSessionRepository>();
         services.AddScoped<StatementImportService>();
         services.AddScoped<IncomePatternService>();
         services.AddScoped<ExpensePatternService>();

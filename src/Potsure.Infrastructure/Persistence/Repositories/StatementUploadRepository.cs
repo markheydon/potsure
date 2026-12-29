@@ -12,6 +12,7 @@ public sealed class StatementUploadRepository(
 {
     public async Task<StatementUploadEntity> CreatePendingAsync(
         string fileName,
+        Guid? importSessionId = null,
         bool persistChanges = true,
         CancellationToken cancellationToken = default)
     {
@@ -20,6 +21,7 @@ public sealed class StatementUploadRepository(
             Id = Guid.NewGuid(),
             OwnerKey = ownerAccessor.OwnerKey,
             FileName = fileName,
+            ImportSessionId = importSessionId,
             Status = StatementUploadStatus.Pending,
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -39,6 +41,23 @@ public sealed class StatementUploadRepository(
         bool persistChanges = true,
         CancellationToken cancellationToken = default)
     {
+        await CompleteAsync(
+            uploadId,
+            statistics,
+            skippedReasons,
+            ambiguityWarningCount: 0,
+            persistChanges,
+            cancellationToken);
+    }
+
+    public async Task CompleteAsync(
+        Guid uploadId,
+        ImportStatistics statistics,
+        IReadOnlyList<string> skippedReasons,
+        int ambiguityWarningCount,
+        bool persistChanges = true,
+        CancellationToken cancellationToken = default)
+    {
         StatementUploadEntity upload = await dbContext.StatementUploads
             .SingleAsync(u => u.Id == uploadId, cancellationToken);
         EntityOwnershipValidator.EnsureOwnedBy(upload.OwnerKey, ownerAccessor.OwnerKey);
@@ -46,6 +65,7 @@ public sealed class StatementUploadRepository(
         upload.ImportedCount = statistics.ImportedCount;
         upload.SkippedCount = statistics.SkippedCount;
         upload.DedupedCount = statistics.DedupedCount;
+        upload.AmbiguityWarningCount = ambiguityWarningCount;
         upload.TransferExcludedCount = statistics.TransferExcludedCount;
         upload.SkippedReasonsJson = JsonSerializer.Serialize(skippedReasons);
         if (persistChanges)
@@ -54,12 +74,15 @@ public sealed class StatementUploadRepository(
         }
     }
 
-    public async Task FailAsync(Guid uploadId, CancellationToken cancellationToken)
+    public async Task FailAsync(
+        Guid uploadId,
+        CancellationToken cancellationToken,
+        StatementUploadStatus status = StatementUploadStatus.Failed)
     {
         StatementUploadEntity upload = await dbContext.StatementUploads
             .SingleAsync(u => u.Id == uploadId, cancellationToken);
         EntityOwnershipValidator.EnsureOwnedBy(upload.OwnerKey, ownerAccessor.OwnerKey);
-        upload.Status = StatementUploadStatus.Failed;
+        upload.Status = status;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

@@ -11,14 +11,18 @@ public readonly record struct TransactionDedupeKey(string Value, bool IsTransact
     public static TransactionDedupeKey FromMonzoTransactionId(string monzoTransactionId) =>
         new(monzoTransactionId.Trim(), IsTransactionId: true);
 
-    public static TransactionDedupeKey FromDateAmountDescription(DateOnly date, decimal amount, string normalizedDescription) =>
+    public static TransactionDedupeKey FromDateAmountName(DateOnly date, decimal amount, string normalizedName) =>
         new(
-            $"{date:yyyy-MM-dd}|{amount.ToString("0.00", CultureInfo.InvariantCulture)}|{normalizedDescription}",
+            $"{date:yyyy-MM-dd}|{amount.ToString("0.00", CultureInfo.InvariantCulture)}|{normalizedName}",
             IsTransactionId: false);
+
+    [Obsolete("Use FromDateAmountName for fallback keys.")]
+    public static TransactionDedupeKey FromDateAmountDescription(DateOnly date, decimal amount, string normalizedDescription) =>
+        FromDateAmountName(date, amount, normalizedDescription);
 }
 
 /// <summary>
-/// De-duplicates Monzo rows by transaction ID, else date, amount, and normalised description (FR-M004).
+/// De-duplicates Monzo rows by transaction ID, else date, amount, and normalised payee name (FR-M004).
 /// </summary>
 public static class TransactionDeduplicator
 {
@@ -60,15 +64,61 @@ public static class TransactionDeduplicator
             return TransactionDedupeKey.FromMonzoTransactionId(row.MonzoTransactionId);
         }
 
-        string normalizedDescription = DescriptionNormalizer.Normalize(
-            string.IsNullOrWhiteSpace(row.Description) ? row.Name : row.Description);
+        string normalizedName = DescriptionNormalizer.Normalize(row.Name);
 
-        return TransactionDedupeKey.FromDateAmountDescription(
+        return TransactionDedupeKey.FromDateAmountName(
             row.TransactionDate,
             row.Amount,
-            normalizedDescription);
+            normalizedName);
+    }
+
+    /// <summary>
+    /// De-duplicates within a single file: first row wins for duplicate transaction IDs and keys.
+    /// </summary>
+    public static TransactionWithinFileDeduplicationResult DeduplicateWithinFile(IReadOnlyList<MonzoCsvRow> rows)
+    {
+        HashSet<TransactionDedupeKey> seen = [];
+        HashSet<string> seenTransactionIds = new(StringComparer.Ordinal);
+        List<MonzoCsvRow> unique = new(rows.Count);
+        List<WithinFileDuplicateSkip> skips = [];
+
+        foreach (MonzoCsvRow row in rows)
+        {
+            if (!string.IsNullOrWhiteSpace(row.MonzoTransactionId))
+            {
+                string tid = row.MonzoTransactionId.Trim();
+                if (!seenTransactionIds.Add(tid))
+                {
+                    skips.Add(new WithinFileDuplicateSkip(row, "Duplicate transaction ID in this file."));
+                    continue;
+                }
+            }
+
+            TransactionDedupeKey key = CreateKey(row);
+            if (!seen.Add(key))
+            {
+                skips.Add(new WithinFileDuplicateSkip(row, "Duplicate row in this file."));
+                continue;
+            }
+
+            unique.Add(row);
+        }
+
+        return new TransactionWithinFileDeduplicationResult(unique, skips);
     }
 }
+
+/// <summary>
+/// A row skipped as an in-file duplicate.
+/// </summary>
+public sealed record WithinFileDuplicateSkip(MonzoCsvRow Row, string Reason);
+
+/// <summary>
+/// Within-file de-duplication outcome.
+/// </summary>
+public sealed record TransactionWithinFileDeduplicationResult(
+    IReadOnlyList<MonzoCsvRow> UniqueRows,
+    IReadOnlyList<WithinFileDuplicateSkip> SkippedDuplicates);
 
 /// <summary>
 /// Result of de-duplicating a batch of Monzo rows.

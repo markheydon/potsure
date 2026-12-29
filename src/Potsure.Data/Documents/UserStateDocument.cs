@@ -7,7 +7,7 @@ namespace Potsure.Data.Documents;
 /// </summary>
 public sealed class UserStateDocument
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
@@ -24,6 +24,8 @@ public sealed class UserStateDocument
     public List<TransactionEntity> Transactions { get; set; } = [];
 
     public List<StatementUploadEntity> StatementUploads { get; set; } = [];
+
+    public List<StatementImportSessionEntity> StatementImportSessions { get; set; } = [];
 
     public List<IncomeSourceEntity> IncomeSources { get; set; } = [];
 

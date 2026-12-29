@@ -12,19 +12,15 @@ public partial class ImportWizard
     [Inject]
     private StatementImportService ImportService { get; set; } = null!;
 
-    private IBrowserFile? _pendingFile;
-    private string? _selectedFileName;
-    private byte[]? _pendingBytes;
     private bool _isBusy;
-    private bool _awaitingAccountConfirmation;
     private bool _awaitingMappingConfirmation;
-    private bool _accountConfirmed;
     private bool _mappingConfirmed;
     private string? _errorMessage;
-    private StatementImportSummary? _summary;
+    private StatementImportSessionResult? _sessionResult;
     private StatementImportPreview? _preview;
     private Dictionary<string, string> _columnMapping = new(StringComparer.Ordinal);
     private IReadOnlyList<FileUploadItem> _uploadFiles = Array.Empty<FileUploadItem>();
+    private IReadOnlyList<PendingImportFile> _pendingFiles = Array.Empty<PendingImportFile>();
 
     private IReadOnlyList<string> MappingRequiredHeaders =>
         _preview?.ColumnMapping.RequiredHeaders ?? Array.Empty<string>();
@@ -33,49 +29,48 @@ public partial class ImportWizard
     {
         _uploadFiles = files;
         _errorMessage = null;
-        _summary = null;
+        _sessionResult = null;
         _preview = null;
-        _awaitingAccountConfirmation = false;
         _awaitingMappingConfirmation = false;
-        _accountConfirmed = false;
         _mappingConfirmed = false;
+        _pendingFiles = Array.Empty<PendingImportFile>();
 
         if (files.Count == 0)
         {
-            _pendingFile = null;
-            _pendingBytes = null;
-            _selectedFileName = null;
             return;
         }
 
-        FileUploadItem item = files[^1];
-        IBrowserFile file = item.File;
-        _selectedFileName = file.Name;
-        await using Stream stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
-        using MemoryStream buffer = new();
-        await stream.CopyToAsync(buffer);
-        UserInputSanitizer.EnsureUploadSize(buffer.Length);
-        _pendingBytes = buffer.ToArray();
-        _pendingFile = file;
+        List<PendingImportFile> loaded = new(files.Count);
+        foreach (FileUploadItem item in files)
+        {
+            IBrowserFile file = item.File;
+            await using Stream stream = file.OpenReadStream(maxAllowedSize: MonzoImportLimits.MaxUploadBytes);
+            using MemoryStream buffer = new();
+            await stream.CopyToAsync(buffer);
+            UserInputSanitizer.EnsureUploadSize(buffer.Length);
+            loaded.Add(new PendingImportFile(file.Name, buffer.ToArray()));
+        }
 
+        _pendingFiles = loaded;
         await LoadPreviewAsync();
     }
 
     private async Task LoadPreviewAsync()
     {
-        if (_pendingBytes is null || _pendingFile is null)
+        if (_pendingFiles.Count == 0)
         {
             return;
         }
 
+        PendingImportFile previewFile = _pendingFiles[^1];
         _isBusy = true;
         _errorMessage = null;
         try
         {
-            await using MemoryStream stream = new(_pendingBytes);
+            await using MemoryStream stream = new(previewFile.Content);
             _preview = await ImportService.PreviewAsync(
                 stream,
-                _pendingFile.Name,
+                previewFile.FileName,
                 userConfirmedAccount: false);
 
             if (!_preview.ColumnMapping.LayoutSupported)
@@ -111,23 +106,19 @@ public partial class ImportWizard
     private Task ConfirmMappingAsync()
     {
         _mappingConfirmed = true;
-        return RunImportAsync(userConfirmedAccount: false);
+        return RunImportAsync();
     }
 
-    private Task ImportWithoutConfirmationAsync() =>
-        RunImportAsync(userConfirmedAccount: false);
+    private Task ImportWithoutConfirmationAsync() => RunImportAsync();
 
-    private Task ConfirmAccountAndImportAsync() =>
-        RunImportAsync(userConfirmedAccount: true);
-
-    private async Task RunImportAsync(bool userConfirmedAccount)
+    private async Task RunImportAsync()
     {
-        if (_pendingBytes is null || _pendingFile is null)
+        if (_pendingFiles.Count == 0)
         {
             return;
         }
 
-        if (_awaitingMappingConfirmation && !_mappingConfirmed && !userConfirmedAccount)
+        if (_awaitingMappingConfirmation && !_mappingConfirmed)
         {
             return;
         }
@@ -136,23 +127,13 @@ public partial class ImportWizard
         _errorMessage = null;
         try
         {
-            await using MemoryStream stream = new(_pendingBytes);
-            StatementImportSummary result = await ImportService.ImportAsync(
-                stream,
-                _pendingFile.Name,
-                userConfirmedAccount,
-                _columnMapping);
-
-            if (result.RequiresAccountConfirmation)
+            List<ImportSessionFileRequest> requests = new(_pendingFiles.Count);
+            foreach (PendingImportFile file in _pendingFiles)
             {
-                _awaitingAccountConfirmation = true;
-                _awaitingMappingConfirmation = false;
-                _summary = null;
-                return;
+                requests.Add(new ImportSessionFileRequest(file.FileName, new MemoryStream(file.Content)));
             }
 
-            _summary = result;
-            _awaitingAccountConfirmation = false;
+            _sessionResult = await ImportService.ImportSessionAsync(requests, _columnMapping);
             _awaitingMappingConfirmation = false;
         }
         catch (Exception)
@@ -168,15 +149,11 @@ public partial class ImportWizard
 
     private void ResetWizard()
     {
-        _summary = null;
+        _sessionResult = null;
         _preview = null;
-        _pendingFile = null;
-        _pendingBytes = null;
-        _selectedFileName = null;
+        _pendingFiles = Array.Empty<PendingImportFile>();
         _uploadFiles = Array.Empty<FileUploadItem>();
-        _awaitingAccountConfirmation = false;
         _awaitingMappingConfirmation = false;
-        _accountConfirmed = false;
         _mappingConfirmed = false;
         _errorMessage = null;
     }
@@ -201,4 +178,6 @@ public partial class ImportWizard
 
         return mapping;
     }
+
+    private sealed record PendingImportFile(string FileName, byte[] Content);
 }

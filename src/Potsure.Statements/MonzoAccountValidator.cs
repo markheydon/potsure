@@ -73,21 +73,11 @@ public static class MonzoAccountValidator
         {
             return new MonzoAccountValidationResult(
                 MonzoAccountValidationOutcome.DifferentAccountRejected,
-                "This file appears to be from a different Monzo account.");
+                "This file appears to be from a different Monzo account. Potsure supports one Monzo account per user.");
         }
 
-        if (fileId is not null && storedId is not null)
-        {
-            return new MonzoAccountValidationResult(MonzoAccountValidationOutcome.Accepted, null);
-        }
-
-        if (userConfirmedAccount || associationPreviouslyConfirmedByUser)
-        {
-            return new MonzoAccountValidationResult(MonzoAccountValidationOutcome.Accepted, null);
-        }
-
-        return new MonzoAccountValidationResult(
-            MonzoAccountValidationOutcome.ConfirmationRequired,
-            "Account identity could not be verified from the file; confirm this export is from your linked account.");
+        _ = userConfirmedAccount;
+        _ = associationPreviouslyConfirmedByUser;
+        return new MonzoAccountValidationResult(MonzoAccountValidationOutcome.Accepted, null);
     }
 }

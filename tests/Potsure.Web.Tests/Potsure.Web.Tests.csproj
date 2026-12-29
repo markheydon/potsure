@@ -9,6 +9,7 @@
     <!-- Lifts BlazorBlueprint's transitive copy (GHSA-rqwp-67g9-2w53). -->
     <PackageReference Include="Microsoft.Extensions.Validation" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
@@ -21,5 +22,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Potsure.Web\Potsure.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Potsure.Statements.Tests\Fixtures\monzo-golden-valid.csv"
+          Link="Fixtures\monzo-golden-valid.csv"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

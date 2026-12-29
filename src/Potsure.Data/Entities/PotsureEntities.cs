@@ -85,7 +85,32 @@ public sealed class MonzoAccountAssociationEntity
 
     public string? AccountFingerprint { get; set; }
 
+    public DateTimeOffset? EstablishedAt { get; set; }
+
     public bool ConfirmedByUser { get; set; }
+}
+
+public sealed class StatementImportSessionEntity
+{
+    public Guid Id { get; set; }
+
+    public string OwnerKey { get; set; } = string.Empty;
+
+    public DateTimeOffset StartedAt { get; set; }
+
+    public DateTimeOffset? CompletedAt { get; set; }
+
+    public int AcceptedCount { get; set; }
+
+    public int DuplicateCount { get; set; }
+
+    public int FailedRowCount { get; set; }
+
+    public int AmbiguityWarningCount { get; set; }
+
+    public string OutcomeSummaryJson { get; set; } = "[]";
+
+    public List<StatementUploadEntity> Uploads { get; set; } = [];
 }
 
 public sealed class TransactionEntity
@@ -214,6 +239,10 @@ public sealed class StatementUploadEntity
 {
     public Guid Id { get; set; }
 
+    public Guid? ImportSessionId { get; set; }
+
+    public StatementImportSessionEntity? ImportSession { get; set; }
+
     public string OwnerKey { get; set; } = string.Empty;
 
     public string FileName { get; set; } = string.Empty;
@@ -225,6 +254,8 @@ public sealed class StatementUploadEntity
     public int SkippedCount { get; set; }
 
     public int DedupedCount { get; set; }
+
+    public int AmbiguityWarningCount { get; set; }
 
     public int TransferExcludedCount { get; set; }
 

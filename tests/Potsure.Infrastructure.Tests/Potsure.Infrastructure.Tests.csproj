@@ -19,4 +19,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Potsure.Infrastructure\Potsure.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\Potsure.Statements.Tests\Fixtures\**"
+          Link="Fixtures\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

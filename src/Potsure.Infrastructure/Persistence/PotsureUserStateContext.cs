@@ -32,6 +32,9 @@ public sealed class PotsureUserStateContext
 
     public DocumentSet<StatementUploadEntity> StatementUploads => CreateSet(() => document.StatementUploads);
 
+    public DocumentSet<StatementImportSessionEntity> StatementImportSessions =>
+        CreateSet(() => document.StatementImportSessions);
+
     public DocumentSet<IncomeSourceEntity> IncomeSources => CreateSet(() => document.IncomeSources);
 
     public DocumentSet<RecurringExpenseEntity> RecurringExpenses => CreateSet(() => document.RecurringExpenses);
@@ -112,6 +115,7 @@ public sealed class PotsureUserStateContext
         document.MonzoAccounts.Clear();
         document.Transactions.Clear();
         document.StatementUploads.Clear();
+        document.StatementImportSessions.Clear();
         document.IncomeSources.Clear();
         document.RecurringExpenses.Clear();
         document.Assignments.Clear();

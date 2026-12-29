@@ -1,4 +1,5 @@
 using Potsure.Data.Documents;
+using Potsure.Data.Entities;
 
 namespace Potsure.Infrastructure.Persistence;
 
@@ -18,6 +19,11 @@ public sealed class DocumentSchemaMigrator
         {
             document.SchemaVersion = 0;
             document = ApplyVersion0To1(document);
+        }
+
+        if (document.SchemaVersion < 2)
+        {
+            document = ApplyVersion1To2(document);
         }
 
         if (document.SchemaVersion > UserStateDocument.CurrentSchemaVersion)
@@ -41,6 +47,23 @@ public sealed class DocumentSchemaMigrator
         document.IncomeSources ??= [];
         document.RecurringExpenses ??= [];
         document.Assignments ??= [];
+        return document;
+    }
+
+    private static UserStateDocument ApplyVersion1To2(UserStateDocument document)
+    {
+        document.SchemaVersion = 2;
+        document.StatementImportSessions ??= [];
+        foreach (MonzoAccountAssociationEntity account in document.MonzoAccounts)
+        {
+            account.EstablishedAt ??= account.ConfirmedByUser ? DateTimeOffset.UtcNow : null;
+        }
+
+        foreach (StatementUploadEntity upload in document.StatementUploads)
+        {
+            upload.AmbiguityWarningCount = 0;
+        }
+
         return document;
     }
 }
