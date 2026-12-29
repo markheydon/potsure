@@ -13,6 +13,7 @@ public sealed class MonzoCsvParserTests
 
         Assert.Empty(result.Errors);
         Assert.Equal(8, result.Rows.Count);
+        Assert.Equal(8, result.TotalDataLineCount);
         Assert.Equal(new DateOnly(2026, 10, 1), result.Rows[0].TransactionDate);
         Assert.Equal("tx_anon_001", result.Rows[0].MonzoTransactionId);
         Assert.Equal(14.95m, result.Rows[0].Amount);
@@ -45,6 +46,28 @@ public sealed class MonzoCsvParserTests
         MonzoParseError error = Assert.Single(result.Errors);
         Assert.Equal("Non-GBP currency", error.Reason);
         Assert.Equal(2, error.RowNumber);
+        Assert.Equal(1, result.TotalDataLineCount);
+    }
+
+    [Fact]
+    public async Task ParseAsync_CountsPhysicalDataLines_WhenRowsFailValidation()
+    {
+        const int lineCount = 5;
+        System.Text.StringBuilder builder = new();
+        builder.AppendLine("Transaction ID,Date,Time,Type,Name,Amount,Currency");
+        for (int i = 0; i < lineCount; i++)
+        {
+            builder.Append("tx_usd_");
+            builder.Append(i);
+            builder.AppendLine(",01/10/2026,12:00:00,Card payment,Shop,-1.00,USD");
+        }
+
+        await using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(builder.ToString()));
+        MonzoParseResult result = await MonzoCsvParser.ParseAsync(stream, TestContext.Current.CancellationToken);
+
+        Assert.Equal(lineCount, result.TotalDataLineCount);
+        Assert.Empty(result.Rows);
+        Assert.Equal(lineCount, result.Errors.Count);
     }
 
     [Fact]

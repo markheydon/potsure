@@ -17,4 +17,5 @@ public sealed record MonzoParseError(int RowNumber, string Reason);
 
 public sealed record MonzoParseResult(
     IReadOnlyList<MonzoCsvRow> Rows,
-    IReadOnlyList<MonzoParseError> Errors);
+    IReadOnlyList<MonzoParseError> Errors,
+    int TotalDataLineCount);

@@ -11,7 +11,7 @@ public sealed class ImportPlaywrightTests
 
     public ImportPlaywrightTests(PlaywrightWebHostFixture host) => _host = host;
 
-    [Fact]
+    [Fact(DisableParallelization = true)]
     public async Task Import_GoldenCsv_ShowsAcceptedTransactionCount()
     {
         AssertSkipPlaywrightWhenOptedOut();
@@ -35,7 +35,7 @@ public sealed class ImportPlaywrightTests
         }
     }
 
-    [Fact]
+    [Fact(DisableParallelization = true)]
     public async Task Import_GoldenCsv_CompletesWithinThirtySeconds()
     {
         AssertSkipPlaywrightWhenOptedOut();

@@ -312,7 +312,7 @@ public sealed class StatementImportService(
                 return RejectedFile(upload, FileImportStatus.Failed, rowMessages);
             }
 
-            string? limitMessage = MonzoImportValidator.ValidateDataRowCount(parseResult.Rows.Count);
+            string? limitMessage = MonzoImportValidator.ValidateDataRowCount(parseResult.TotalDataLineCount);
             if (limitMessage is not null)
             {
                 await uploadRepository.FailAsync(upload.Id, cancellationToken);

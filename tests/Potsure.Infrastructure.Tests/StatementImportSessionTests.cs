@@ -153,6 +153,36 @@ public sealed class StatementImportSessionTests
     }
 
     [Fact]
+    public async Task OverLimitInvalidCurrencyLines_RejectsWholeFile()
+    {
+        const string owner = "session-limit-invalid-rows";
+        StringBuilder builder = new();
+        builder.AppendLine("Transaction ID,Date,Time,Type,Name,Amount,Currency");
+        for (int i = 0; i <= MonzoImportLimits.MaxDataRowsPerFile; i++)
+        {
+            builder.Append("tx_usd_");
+            builder.Append(i);
+            builder.AppendLine(",01/10/2026,12:00:00,Card payment,Shop,-1.00,USD");
+        }
+
+        byte[] overLimit = Encoding.UTF8.GetBytes(builder.ToString());
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+        PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+        StatementImportSessionResult result = await importService.ImportSessionAsync(
+            [new ImportSessionFileRequest("invalid-over-limit.csv", new MemoryStream(overLimit))],
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        FileImportResult file = Assert.Single(result.Files);
+        Assert.Equal(FileImportStatus.RejectedLimits, file.Status);
+        Assert.Equal(0, file.AcceptedCount);
+        Assert.Equal(0, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task FallbackMatch_AcceptedWithAmbiguity_WhenMultipleCandidatesExist()
     {
         const string owner = "session-ambiguity-owner";

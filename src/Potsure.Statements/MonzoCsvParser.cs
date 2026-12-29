@@ -38,7 +38,7 @@ public static class MonzoCsvParser
         await csv.ReadHeaderAsync(cancellationToken);
         if (csv.Headers.Count == 0)
         {
-            return new MonzoParseResult([], [new MonzoParseError(0, "Empty file")]);
+            return new MonzoParseResult([], [new MonzoParseError(0, "Empty file")], TotalDataLineCount: 0);
         }
 
         IReadOnlyList<string> headers = csv.Headers;
@@ -47,14 +47,16 @@ public static class MonzoCsvParser
             string mapped = MapHeader(columnMap, required);
             if (!headers.Contains(mapped, StringComparer.Ordinal))
             {
-                return new MonzoParseResult([], [new MonzoParseError(1, $"Missing required header '{mapped}'")]);
+                return new MonzoParseResult([], [new MonzoParseError(1, $"Missing required header '{mapped}'")], TotalDataLineCount: 0);
             }
         }
 
         List<MonzoCsvRow> rows = new();
         List<MonzoParseError> errors = new();
+        int totalDataLineCount = 0;
         while (await csv.ReadAsync(cancellationToken))
         {
+            totalDataLineCount++;
             int rowNumber = Convert.ToInt32(csv.LineNumber);
             cancellationToken.ThrowIfCancellationRequested();
             try
@@ -118,7 +120,7 @@ public static class MonzoCsvParser
             }
         }
 
-        return new MonzoParseResult(rows, errors);
+        return new MonzoParseResult(rows, errors, totalDataLineCount);
     }
 
     private static decimal? TryGetOptionalDecimal(CsvReader csv, string header)

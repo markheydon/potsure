@@ -214,3 +214,9 @@ Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Impo
 - [X] T047 Add Infrastructure test seeding multiple stored transactions without Monzo IDs that match date, amount, and normalised name; import a new row without an ID and assert `AcceptedWithAmbiguity`, `AmbiguityWarningCount`, and no failed-row increment per FR-005/T026 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (missing)
 - [X] T048 Harden `ImportPlaywrightTests` so CI cannot pass without running the journey: install Playwright browsers in CI or fail/skip explicitly (not silent return) when Chromium is unavailable; keep `POTSURE_SKIP_PLAYWRIGHT` for local opt-out per constitution II/T044 (`tests/Potsure.Web.Tests/ImportPlaywrightTests.cs`, `.github/workflows/ci.yml`) (partial)
 - [X] T049 Propagate 1-based CSV source row numbers through parse models and emit them on duplicate and ambiguity `RowMessage` entries so every non-imported data row is identifiable per FR-008 and `contracts/statement-import-outcome.md` (`src/Potsure.Statements/MonzoCsvParser.cs`, `StatementImportService` row message loop) (partial)
+
+## Phase 8: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-29, second pass).
+
+- [X] T050 Enforce v1 per-file data-row cap on total CSV data lines (header excluded), not only successfully parsed GBP rows; whole-file `RejectedLimits` with zero transactions stored when count exceeds `MonzoImportLimits.MaxDataRowsPerFile` per FR-009, `research.md`, and `contracts/monzo-csv-layout.md` (`src/Potsure.Statements/MonzoCsvParser.cs`, `MonzoImportValidator.cs`, `StatementImportService` pre-import check) (partial)
