@@ -1,14 +1,14 @@
 {
-  "name": "Potsure",
+  "name": "Potsure (.NET 10)",
   "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
   "features": {
-    "ghcr.io/microsoft/aspire-devcontainer-feature/aspire:3": {},
+    "ghcr.io/markheydon/devcontainer-features/aspire-cli:1": {},
     "ghcr.io/devcontainers/features/docker-in-docker:4": {},
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/azure-cli:1": {},
     "ghcr.io/markheydon/devcontainer-features/spec-kit:1": {},
     "ghcr.io/markheydon/devcontainer-features/dev-agent-tools:1": {},
-    "ghcr.io/stu-bell/devcontainer-features/cursor-cli:0": {}
+    "ghcr.io/markheydon/devcontainer-features/cursor-cli:1": {}
   },
   "mounts": [
     {
@@ -29,7 +29,6 @@
     "GH_TOKEN": "${localEnv:GH_TOKEN}",
     "GH_HOST": "github.com"
   },
-  "postCreateCommand": "bash .devcontainer/install-playwright-browsers.sh",
   "postStartCommand": "aspire certs trust --non-interactive",
   "customizations": {
     "vscode": {
