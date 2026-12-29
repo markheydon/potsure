@@ -10,7 +10,8 @@ public sealed record MonzoCsvRow(
     string Currency,
     string? Description,
     decimal? MoneyOut,
-    decimal? MoneyIn);
+    decimal? MoneyIn,
+    int SourceRowNumber);
 
 public sealed record MonzoParseError(int RowNumber, string Reason);
 

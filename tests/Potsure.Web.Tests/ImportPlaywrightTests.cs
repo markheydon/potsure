@@ -3,30 +3,24 @@ using Microsoft.Playwright;
 
 namespace Potsure.Web.Tests;
 
+[Collection("Playwright")]
 [Trait("Category", "Playwright")]
-public sealed class ImportPlaywrightTests : IClassFixture<PotsureWebApplicationFactory>
+public sealed class ImportPlaywrightTests
 {
-    private readonly PotsureWebApplicationFactory _factory;
+    private readonly PlaywrightWebHostFixture _host;
 
-    public ImportPlaywrightTests(PotsureWebApplicationFactory factory) => _factory = factory;
+    public ImportPlaywrightTests(PlaywrightWebHostFixture host) => _host = host;
 
     [Fact]
     public async Task Import_GoldenCsv_ShowsAcceptedTransactionCount()
     {
-        if (ShouldSkipPlaywright())
-        {
-            return;
-        }
+        AssertSkipPlaywrightWhenOptedOut();
 
         string fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
         Assert.True(File.Exists(fixturePath));
 
         IPlaywright playwright = await Playwright.CreateAsync();
-        IBrowser? browser = await TryLaunchChromiumAsync(playwright);
-        if (browser is null)
-        {
-            return;
-        }
+        IBrowser browser = await RequireChromiumAsync(playwright);
 
         await using (browser)
         {
@@ -44,20 +38,13 @@ public sealed class ImportPlaywrightTests : IClassFixture<PotsureWebApplicationF
     [Fact]
     public async Task Import_GoldenCsv_CompletesWithinThirtySeconds()
     {
-        if (ShouldSkipPlaywright())
-        {
-            return;
-        }
+        AssertSkipPlaywrightWhenOptedOut();
 
         string fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
         Stopwatch stopwatch = Stopwatch.StartNew();
 
         IPlaywright playwright = await Playwright.CreateAsync();
-        IBrowser? browser = await TryLaunchChromiumAsync(playwright);
-        if (browser is null)
-        {
-            return;
-        }
+        IBrowser browser = await RequireChromiumAsync(playwright);
 
         await using (browser)
         {
@@ -71,42 +58,64 @@ public sealed class ImportPlaywrightTests : IClassFixture<PotsureWebApplicationF
         }
     }
 
-    private static bool ShouldSkipPlaywright() =>
-        string.Equals(Environment.GetEnvironmentVariable("POTSURE_SKIP_PLAYWRIGHT"), "1", StringComparison.Ordinal);
+    private static void AssertSkipPlaywrightWhenOptedOut()
+    {
+        if (string.Equals(Environment.GetEnvironmentVariable("POTSURE_SKIP_PLAYWRIGHT"), "1", StringComparison.Ordinal))
+        {
+            Assert.Skip("Playwright E2E skipped (POTSURE_SKIP_PLAYWRIGHT=1).");
+        }
+    }
 
-    private static async Task<IBrowser?> TryLaunchChromiumAsync(IPlaywright playwright)
+    private static async Task<IBrowser> RequireChromiumAsync(IPlaywright playwright)
     {
         try
         {
             return await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
         }
-        catch (PlaywrightException)
+        catch (PlaywrightException ex)
         {
-            return null;
+            Assert.Fail(
+                "Chromium is not available for Playwright E2E. Install browsers (see CI) or set POTSURE_SKIP_PLAYWRIGHT=1 locally. "
+                + ex.Message);
+            throw;
         }
     }
 
     private async Task<IBrowserContext> CreateAuthenticatedContextAsync(IBrowser browser)
     {
-        string baseAddress = _factory.Server.BaseAddress.ToString().TrimEnd('/');
-        string email = $"import-e2e-{Guid.NewGuid():N}@example.com";
-        const string password = "Password1";
-
-        IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = baseAddress });
+        IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            BaseURL = _host.ServerAddress,
+        });
         IPage page = await context.NewPageAsync();
-        await page.GotoAsync("/Account/Register");
-        await page.FillAsync("input[name='Input.Email']", email);
-        await page.FillAsync("input[name='Input.Password']", password);
-        await page.FillAsync("input[name='Input.ConfirmPassword']", password);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Register" }).ClickAsync();
-        await page.WaitForURLAsync("**/");
+        await _host.AuthenticateNewUserAsync(page, TestContext.Current.CancellationToken);
         await page.GotoAsync("/import");
+        await page.GetByText("Upload CSV files").WaitForAsync();
         return context;
     }
 
     private static async Task UploadAndCompleteImportAsync(IPage page, string fixturePath)
     {
-        await page.Locator("input[type='file']").SetInputFilesAsync(fixturePath);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" }).ClickAsync();
+        await page.GotoAsync("/import");
+        await page.GetByText("Upload CSV files").WaitForAsync();
+
+        IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(async () =>
+        {
+            await page.Locator("section[aria-labelledby='import-heading'] input[type='file']")
+                .ClickAsync(new LocatorClickOptions { Force = true });
+        });
+        await chooser.SetFilesAsync(fixturePath);
+        await page.GetByText("file(s) selected").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+
+        ILocator confirmMapping = page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" });
+        if (await confirmMapping.CountAsync() > 0)
+        {
+            await confirmMapping.ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
+            return;
+        }
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Import" })
+            .ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
     }
+
 }

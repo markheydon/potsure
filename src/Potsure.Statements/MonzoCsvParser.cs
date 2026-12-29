@@ -109,7 +109,8 @@ public static class MonzoCsvParser
                     currency,
                     description,
                     moneyOut,
-                    moneyIn));
+                    moneyIn,
+                    rowNumber));
             }
             catch (Exception ex) when (ex is FormatException or InvalidOperationException or KeyNotFoundException)
             {

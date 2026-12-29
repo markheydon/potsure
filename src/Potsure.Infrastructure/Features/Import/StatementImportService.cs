@@ -369,7 +369,7 @@ public sealed class StatementImportService(
             int inFileDuplicateCount = withinFile.SkippedDuplicates.Count;
             foreach (WithinFileDuplicateSkip skip in withinFile.SkippedDuplicates)
             {
-                rowMessages.Add(new RowMessage(0, RowImportKind.Duplicate, skip.Reason));
+                rowMessages.Add(new RowMessage(skip.Row.SourceRowNumber, RowImportKind.Duplicate, skip.Reason));
                 skippedReasons.Add(skip.Reason);
             }
 
@@ -384,7 +384,10 @@ public sealed class StatementImportService(
                 if (!sessionKeys.Add(key))
                 {
                     crossFileDuplicateCount++;
-                    rowMessages.Add(new RowMessage(0, RowImportKind.Duplicate, "Already imported from an earlier file or upload."));
+                    rowMessages.Add(new RowMessage(
+                        row.SourceRowNumber,
+                        RowImportKind.Duplicate,
+                        "Already imported from an earlier file or upload."));
                     continue;
                 }
 
@@ -400,7 +403,7 @@ public sealed class StatementImportService(
                     {
                         ambiguityCount++;
                         rowMessages.Add(new RowMessage(
-                            0,
+                            row.SourceRowNumber,
                             RowImportKind.AcceptedWithAmbiguity,
                             "Multiple existing transactions match this date, amount, and payee. Imported as a new transaction."));
                     }
@@ -461,6 +464,7 @@ public sealed class StatementImportService(
                     cancellationToken);
 
                 await dbContext.SaveChangesAsync(cancellationToken);
+                ThrowIfSimulatedMidFileFailure(fileRequest.FileName);
                 committed = true;
             });
 
@@ -600,6 +604,19 @@ public sealed class StatementImportService(
     {
         _ = parseResult;
         return null;
+    }
+
+    /// <summary>
+    /// Test-only fault injection when <c>POTSURE_SIMULATE_IMPORT_FAILURE</c> matches the file name.
+    /// </summary>
+    private static void ThrowIfSimulatedMidFileFailure(string fileName)
+    {
+        string? simulatedFile = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE");
+        if (simulatedFile is not null
+            && string.Equals(fileName, simulatedFile, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Simulated mid-file import failure for automated tests.");
+        }
     }
 
     private static Dictionary<string, string> BuildDefaultColumnMap(MonzoColumnMappingPreview layout)

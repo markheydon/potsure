@@ -22,7 +22,8 @@ public sealed class TransactionDeduplicatorTests
                 Currency: "GBP",
                 Description: "Morning coffee",
                 MoneyOut: null,
-                MoneyIn: null);
+                MoneyIn: null,
+                SourceRowNumber: 2);
 
             TransactionDedupeKey key = TransactionDeduplicator.CreateKey(row);
 
@@ -57,5 +58,6 @@ public sealed class TransactionDeduplicatorTests
             Currency: "GBP",
             Description: null,
             MoneyOut: null,
-            MoneyIn: null);
+            MoneyIn: null,
+            SourceRowNumber: 2);
 }

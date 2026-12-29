@@ -60,6 +60,7 @@ jobs:
           dotnet clean Potsure.slnx
           dotnet restore Potsure.slnx
           dotnet build Potsure.slnx --no-restore --configuration Release -warnaserror
+          pwsh tests/Potsure.Web.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
           shopt -s nullglob
           for test_project in tests/Potsure.*.Tests/Potsure.*.Tests.csproj; do
             dotnet test "$test_project" --no-build --configuration Release --report-trx --results-directory TestResults

@@ -85,7 +85,8 @@ public sealed class MonzoCsvParserTests
             "USD",
             null,
             null,
-            null);
+            null,
+            SourceRowNumber: 2);
 
         IReadOnlyList<MonzoImportValidationError> errors = MonzoImportValidator.ValidateRows([row]);
 

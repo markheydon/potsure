@@ -205,3 +205,12 @@ Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Impo
 - Playwright E2E for `/import` is required in this slice via T044–T045 (constitution II); quickstart section 3 remains optional manual confirmation alongside automated journeys.
 - Phase 6 task IDs are ordered by dependency (T044–T045 before T042–T043), not numeric sort.
 - Every task ID uses strict checklist format for `/speckit-implement` consumption.
+
+## Phase 7: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-29): behaviour tests and E2E assurances claimed by Phase 5–6 tasks, plus row-level outcome traceability.
+
+- [X] T046 Add Infrastructure test simulating unexpected failure mid-file with a sibling file already committed; assert `FileImportStatus.RolledBack`, zero transactions for the failed file, and prior file rows remain stored per T037/FR-013 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (missing)
+- [X] T047 Add Infrastructure test seeding multiple stored transactions without Monzo IDs that match date, amount, and normalised name; import a new row without an ID and assert `AcceptedWithAmbiguity`, `AmbiguityWarningCount`, and no failed-row increment per FR-005/T026 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (missing)
+- [X] T048 Harden `ImportPlaywrightTests` so CI cannot pass without running the journey: install Playwright browsers in CI or fail/skip explicitly (not silent return) when Chromium is unavailable; keep `POTSURE_SKIP_PLAYWRIGHT` for local opt-out per constitution II/T044 (`tests/Potsure.Web.Tests/ImportPlaywrightTests.cs`, `.github/workflows/ci.yml`) (partial)
+- [X] T049 Propagate 1-based CSV source row numbers through parse models and emit them on duplicate and ambiguity `RowMessage` entries so every non-imported data row is identifiable per FR-008 and `contracts/statement-import-outcome.md` (`src/Potsure.Statements/MonzoCsvParser.cs`, `StatementImportService` row message loop) (partial)

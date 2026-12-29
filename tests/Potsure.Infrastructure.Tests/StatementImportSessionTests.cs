@@ -1,5 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Potsure.Budgeting;
+using Potsure.Data.Entities;
 using Potsure.Infrastructure.Features.Import;
 using Potsure.Infrastructure.Persistence;
 using Potsure.Statements;
@@ -99,5 +101,118 @@ public sealed class StatementImportSessionTests
         Assert.Equal(0, result.Files[1].AcceptedCount);
         Assert.True(result.Files[0].AcceptedCount > 0);
         Assert.True(await db.Transactions.CountAsync(TestContext.Current.CancellationToken) > 0);
+    }
+
+    [Fact]
+    public async Task SimulatedMidFileFailure_RollsBackFailedFile_KeepsPriorFileInSession()
+    {
+        const string owner = "session-rollback-owner";
+        const string faultFileName = "rollback-target.csv";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        string? previousFault = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE");
+        Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", faultFileName);
+        try
+        {
+            ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+            await using AsyncServiceScope scope = provider.CreateAsyncScope();
+            StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+            PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+            StatementImportSessionResult result = await importService.ImportSessionAsync(
+                [
+                    new ImportSessionFileRequest("first.csv", new MemoryStream(csvBytes)),
+                    new ImportSessionFileRequest(faultFileName, new MemoryStream(csvBytes)),
+                ],
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(2, result.Files.Count);
+            Assert.Equal(FileImportStatus.Completed, result.Files[0].Status);
+            Assert.True(result.Files[0].AcceptedCount > 0);
+            Assert.Equal(FileImportStatus.RolledBack, result.Files[1].Status);
+            Assert.Equal(0, result.Files[1].AcceptedCount);
+
+            int storedCount = await db.Transactions.CountAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(result.Files[0].AcceptedCount, storedCount);
+
+            List<TransactionEntity> storedTransactions =
+                await db.Transactions.ToListAsync(TestContext.Current.CancellationToken);
+            int failedFileRows = storedTransactions.Count(t => t.UploadBatchId == result.Files[1].UploadId);
+            Assert.Equal(0, failedFileRows);
+
+            StatementUploadEntity? failedUpload = await db.StatementUploads
+                .SingleOrDefaultAsync(u => u.Id == result.Files[1].UploadId, TestContext.Current.CancellationToken);
+            Assert.NotNull(failedUpload);
+            Assert.Equal(StatementUploadStatus.RolledBack, failedUpload.Status);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", previousFault);
+        }
+    }
+
+    [Fact]
+    public async Task FallbackMatch_AcceptedWithAmbiguity_WhenMultipleCandidatesExist()
+    {
+        const string owner = "session-ambiguity-owner";
+        const string payee = "Ambiguous Cafe";
+        DateOnly date = new(2026, 10, 5);
+        const decimal amount = -4.50m;
+        Guid seedUploadId = Guid.NewGuid();
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+        PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+        await db.EnsureLoadedAsync(TestContext.Current.CancellationToken);
+        db.StatementUploads.Add(new StatementUploadEntity
+        {
+            Id = seedUploadId,
+            OwnerKey = owner,
+            FileName = "seed.csv",
+            Status = StatementUploadStatus.Completed,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        for (int i = 0; i < 2; i++)
+        {
+            db.Transactions.Add(new TransactionEntity
+            {
+                Id = Guid.NewGuid(),
+                OwnerKey = owner,
+                MonzoTransactionId = null,
+                TransactionDate = date,
+                Amount = amount,
+                Currency = "GBP",
+                Type = "Card payment",
+                Name = payee,
+                Kind = TransactionKind.ExpenseDebit,
+                UploadBatchId = seedUploadId,
+                DedupeKey = $"seed-{i}",
+            });
+        }
+
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        string csv = string.Join(
+            Environment.NewLine,
+            "Transaction ID,Date,Time,Type,Name,Amount,Currency",
+            $",05/10/2026,12:00:00,Card payment,{payee},{amount.ToString(System.Globalization.CultureInfo.InvariantCulture)},GBP");
+        byte[] csvBytes = Encoding.UTF8.GetBytes(csv);
+
+        StatementImportSessionResult result = await importService.ImportSessionAsync(
+            [new ImportSessionFileRequest("ambiguous.csv", new MemoryStream(csvBytes))],
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        FileImportResult file = Assert.Single(result.Files);
+        Assert.Equal(1, file.AcceptedCount);
+        Assert.Equal(1, file.AmbiguityWarningCount);
+        Assert.Equal(0, file.FailedRowCount);
+        RowMessage ambiguity = Assert.Single(
+            file.RowMessages,
+            m => m.Kind == RowImportKind.AcceptedWithAmbiguity);
+        Assert.True(ambiguity.RowNumber > 0);
+        Assert.Equal(2, ambiguity.RowNumber);
     }
 }
