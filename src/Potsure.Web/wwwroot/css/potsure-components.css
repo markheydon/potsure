@@ -1,0 +1,27 @@
+/* Product component utilities (token-backed). Loaded via app-input @import or linked from theme build. */
+
+.potsure-category-needs {
+    background-color: var(--needs);
+    color: var(--needs-foreground);
+    border-color: transparent;
+}
+
+.potsure-category-wants {
+    background-color: var(--wants);
+    color: var(--wants-foreground);
+    border-color: transparent;
+}
+
+.potsure-category-savings {
+    background-color: var(--savings-debt);
+    color: var(--savings-debt-foreground);
+    border-color: transparent;
+}
+
+.potsure-variance-under {
+    color: var(--under);
+}
+
+.potsure-variance-over {
+    color: var(--over);
+}

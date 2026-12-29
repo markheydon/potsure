@@ -73,11 +73,11 @@ public partial class BudgetBalance : IDisposable
                 new BudgetBalanceChartRow(
                     ReportCopy.BudgetedIncomeHeading,
                     estimatedInRange,
-                    "var(--chart-1)"),
+                    PotsureChartTokens.IncomePlanned),
                 new BudgetBalanceChartRow(
                     "Required total",
                     (double)_report.Value.RequiredIncome.RequiredTotal.Amount,
-                    "var(--chart-2)"),
+                    PotsureChartTokens.IncomeRequired),
             ];
         }
         catch (Exception ex)

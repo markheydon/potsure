@@ -1,4 +1,4 @@
-﻿<BbCard Class="@Class" AdditionalAttributes="@AdditionalAttributes">
+﻿<BbCard Class="@CardClass" AdditionalAttributes="@AdditionalAttributes">
     <BbCardHeader>
         <div class="bb:flex bb:items-start bb:justify-between bb:gap-4">
             <div class="bb:min-w-0 bb:space-y-1">
@@ -37,6 +37,10 @@
 
     [Parameter]
     public string? Class { get; set; }
+
+    private string CardClass => string.IsNullOrWhiteSpace(Class)
+        ? "bb:shadow-sm"
+        : $"bb:shadow-sm {Class}";
 
     [Parameter]
     public string ContentClass { get; set; } = "bb:space-y-4";

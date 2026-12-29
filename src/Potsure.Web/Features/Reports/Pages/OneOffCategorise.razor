@@ -64,7 +64,7 @@ else
             <BbDataTableColumn TData="UncategorisedTransactionRow" TValue="decimal"
                                Header="Amount">
                 <CellTemplate Context="row">
-                    @UkCurrencyDisplay.FormatAbs(row.Amount)
+                    <PotsureMoney Amount="@row.Amount" Absolute="true" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="UncategorisedTransactionRow" TValue="Guid"

@@ -1,0 +1,57 @@
+<span class="@RootClass" @attributes="AdditionalAttributes">
+    <span class="bb:font-medium">@DirectionLabel</span>
+    @if (!NotSet)
+    {
+        <span class="bb:tabular-nums"><PotsureMoney Amount="@DisplayAmount" Absolute="true" /></span>
+    }
+</span>
+
+@code {
+    [Parameter]
+    public decimal? Amount { get; set; }
+
+    [Parameter]
+    public bool NotSet { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private decimal DisplayAmount => Amount ?? 0m;
+
+    private bool IsOver => !NotSet && DisplayAmount < 0m;
+
+    private bool IsUnder => !NotSet && DisplayAmount > 0m;
+
+    private string DirectionLabel => NotSet
+        ? "Not set"
+        : IsOver
+            ? "Over"
+            : IsUnder
+                ? "Under"
+                : "On track";
+
+    private string RootClass
+    {
+        get
+        {
+            if (NotSet)
+            {
+                return string.IsNullOrWhiteSpace(Class)
+                    ? "bb:inline-flex bb:items-center bb:gap-1.5 bb:text-muted-foreground"
+                    : $"bb:inline-flex bb:items-center bb:gap-1.5 bb:text-muted-foreground {Class}";
+            }
+
+            string tone = IsOver
+                ? "potsure-variance-over"
+                : IsUnder
+                    ? "potsure-variance-under"
+                    : "bb:text-muted-foreground";
+            return string.IsNullOrWhiteSpace(Class)
+                ? $"bb:inline-flex bb:items-center bb:gap-1.5 {tone}"
+                : $"bb:inline-flex bb:items-center bb:gap-1.5 {tone} {Class}";
+        }
+    }
+}

@@ -15,8 +15,10 @@ dotnet test Potsure.slnx -c Release --no-build
 
 | Path | Purpose |
 |------|---------|
+| `src/` | .NET solution projects (domain libraries, `Potsure.Web`, Aspire AppHost); see [CONVENTIONS.md](CONVENTIONS.md) |
+| `tests/` | xUnit test projects paired with `src/` assemblies |
 | `GOALS.md`, `SCOPE.md`, `CONVENTIONS.md` | Product and coding context for humans and agents |
-| `docs/product-specification.md` | Captured v1 product specification |
+| `docs/` | Guides and reference ([index](docs/README.md): product spec, deployment, Dev Container, [design system](docs/design-system.md)) |
 | `ROADMAP.md` | Programme roadmap for v1 epics |
 | `AGENTS.md` | Cursor agent operating rules |
 | `.specify/memory/constitution.md` | Project constitution (Spec Kit governance; regeneration pending) |
@@ -24,9 +26,9 @@ dotnet test Potsure.slnx -c Release --no-build
 | `.cursor/rules/` | File-scoped agent constraints |
 | `.agents/skills/` | Project skills (ADR, docs, code review, BlazorBlueprint, Aspire) |
 | `.devcontainer/` | Dev Container definition (see [docs/dev-container.md](docs/dev-container.md)) |
-| `docs/` | How-to guides (deployment, Dev Container) |
 | `plan/` | Release and PR policy |
 | `adr/` | Architectural decision records |
+| `samples/` | Non-secret fixtures (for example anonymised statement CSV placeholders) |
 
 ## Contributing
 

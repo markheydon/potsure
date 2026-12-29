@@ -10,26 +10,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <!-- Your theme's CSS variables. Edit these to restyle the whole app. -->
-    <!-- link href="styles/themes/default.css" rel="stylesheet" / -->
-    <link href="styles/themes/sunset.css" rel="stylesheet" />
-    <!-- BlazorBlueprint component styles -->
+    <link href="styles/themes/potsure.css" rel="stylesheet" />
+    <link href="css/potsure-components.css" rel="stylesheet" />
     <link href="_content/BlazorBlueprint.Components/blazorblueprint.css" rel="stylesheet" />
-    <!-- Base and primary colour palettes for BbThemeSwitcher. Loads after your
-         theme so the data-base-color / data-primary-color selectors can win. -->
-    <!-- link href="_content/BlazorBlueprint.Components/css/themes.css" rel="stylesheet" / -->
-    <!-- App styles (Tailwind utilities for the pages in this project) -->
     <link href="css/app.css" rel="stylesheet" />
-    <!-- Quill 2 powers BbRichTextEditor. Only the showcase uses it - delete both
-         Quill tags if you drop the rich text editor. -->
-    <link href="https://cdn.jsdelivr.net/npm/quill@@2.0.3/dist/quill.core.css" rel="stylesheet" />
     <HeadOutlet />
-    <!-- Applies the saved theme before the first paint. Must stay a plain
-         blocking script: no type="module", no async, no defer. -->
     <script src="_content/BlazorBlueprint.Components/js/theme-init.js"></script>
 </head>
 
-<body class="font-sans antialiased">
+<body class="font-sans antialiased bb:bg-background bb:text-foreground">
     <Routes @rendermode="InteractiveServer" />
 
     <div id="blazor-error-ui"
@@ -39,7 +28,6 @@
     </div>
 
     <script src="_framework/blazor.web.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/quill@@2.0.3/dist/quill.js"></script>
 </body>
 
 </html>

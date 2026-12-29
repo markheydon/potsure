@@ -1,0 +1,36 @@
+<BbCard Class="@Class">
+    <BbCardContent Class="bb:flex bb:flex-col bb:items-center bb:justify-center bb:gap-3 bb:py-12 bb:text-center">
+        @if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <LucideIcon Name="@Icon" Size="32" Class="bb:text-muted-foreground" aria-hidden="true" />
+        }
+        <div class="bb:space-y-1">
+            <p class="bb:text-lg bb:font-semibold bb:leading-none">@Title</p>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <BbTypographyMuted>@Description</BbTypographyMuted>
+            }
+        </div>
+        @if (Actions is not null)
+        {
+            <div class="bb:flex bb:flex-wrap bb:justify-center bb:gap-2 bb:pt-2">@Actions</div>
+        }
+    </BbCardContent>
+</BbCard>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public string? Icon { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

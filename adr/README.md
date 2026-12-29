@@ -2,7 +2,14 @@
 
 ADRs capture significant design decisions.
 
-There are currently no accepted ADRs. Previous records were removed during the planning reset so new decisions can be recorded against the captured product specification.
+Accepted ADRs:
+
+| ADR | Title |
+|-----|-------|
+| [adr-0001-web-design-system.md](adr-0001-web-design-system.md) | Web design system and UI kit |
+| [adr-0002-feature-folder-source-layout.md](adr-0002-feature-folder-source-layout.md) | Feature-folder source layout |
+
+Older records were removed during the planning reset. New decisions are recorded against the captured product specification and current codebase.
 
 Format: `adr-NNNN-[title-slug].md`
 

@@ -1,0 +1,146 @@
+/* Potsure web theme (Sunset-derived brand + product semantics)
+ * Satisfies BlazorBlueprint CSS variable contract. See docs/design-system.md */
+
+:root {
+    --radius: 0.65rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.141 0.005 285.823);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.141 0.005 285.823);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.141 0.005 285.823);
+    --primary: oklch(0.646 0.222 41.116);
+    --primary-foreground: oklch(0.98 0.016 73.684);
+    --secondary: oklch(0.967 0.001 286.375);
+    --secondary-foreground: oklch(0.21 0.006 285.885);
+    --muted: oklch(0.967 0.001 286.375);
+    --muted-foreground: oklch(0.552 0.016 285.938);
+    --accent: oklch(0.967 0.001 286.375);
+    --accent-foreground: oklch(0.21 0.006 285.885);
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.92 0.004 286.32);
+    --input: oklch(0.92 0.004 286.32);
+    --ring: oklch(0.75 0.183 55.934);
+
+    /* Budget categories */
+    --needs: oklch(0.55 0.14 250);
+    --needs-foreground: oklch(0.98 0.02 250);
+    --wants: oklch(0.62 0.18 55);
+    --wants-foreground: oklch(0.22 0.06 55);
+    --savings-debt: oklch(0.52 0.14 155);
+    --savings-debt-foreground: oklch(0.98 0.02 155);
+
+    /* Plan versus actual (category health and similar charts) */
+    --planned: oklch(0.55 0.14 250);
+    --recorded-funding: oklch(0.646 0.222 41.116);
+    --actual: oklch(0.52 0.14 155);
+
+    /* Under / over variance */
+    --under: oklch(0.48 0.14 145);
+    --under-foreground: oklch(0.98 0.02 145);
+    --over: oklch(0.55 0.2 27);
+    --over-foreground: oklch(0.98 0.02 27);
+
+    /* BlazorBlueprint chart slots (aliases for library defaults) */
+    --chart-1: var(--planned);
+    --chart-2: var(--recorded-funding);
+    --chart-3: var(--actual);
+    --chart-4: var(--wants);
+    --chart-5: var(--needs);
+
+  /* Budget balance compare */
+    --chart-income-planned: var(--primary);
+    --chart-income-required: oklch(0.48 0.12 285);
+
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.141 0.005 285.823);
+    --sidebar-primary: oklch(0.646 0.222 41.116);
+    --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
+    --sidebar-accent: oklch(0.967 0.001 286.375);
+    --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+    --sidebar-border: oklch(0.92 0.004 286.32);
+    --sidebar-ring: oklch(0.75 0.183 55.934);
+
+    --alert-success: oklch(0.55 0.20 142);
+    --alert-success-foreground: oklch(0.30 0.09 142);
+    --alert-success-bg: oklch(0.993 0.003 142);
+    --alert-info: oklch(0.50 0.20 255);
+    --alert-info-foreground: oklch(0.30 0.10 255);
+    --alert-info-bg: oklch(0.993 0.003 255);
+    --alert-warning: oklch(0.68 0.18 55);
+    --alert-warning-foreground: oklch(0.35 0.10 55);
+    --alert-warning-bg: oklch(0.995 0.003 55);
+    --alert-danger: oklch(0.55 0.22 27);
+    --alert-danger-foreground: oklch(0.30 0.12 27);
+    --alert-danger-bg: oklch(0.993 0.003 27);
+}
+
+.dark {
+    --background: oklch(0.141 0.005 285.823);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.21 0.006 285.885);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.21 0.006 285.885);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.705 0.213 47.604);
+    --primary-foreground: oklch(0.98 0.016 73.684);
+    --secondary: oklch(0.274 0.006 286.033);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.274 0.006 286.033);
+    --muted-foreground: oklch(0.705 0.015 286.067);
+    --accent: oklch(0.274 0.006 286.033);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --destructive-foreground: oklch(0.985 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.408 0.123 38.172);
+
+    --needs: oklch(0.68 0.12 250);
+    --needs-foreground: oklch(0.15 0.04 250);
+    --wants: oklch(0.75 0.14 55);
+    --wants-foreground: oklch(0.18 0.05 55);
+    --savings-debt: oklch(0.65 0.12 155);
+    --savings-debt-foreground: oklch(0.15 0.04 155);
+
+    --planned: oklch(0.68 0.12 250);
+    --recorded-funding: oklch(0.705 0.213 47.604);
+    --actual: oklch(0.65 0.12 155);
+
+    --under: oklch(0.72 0.14 145);
+    --under-foreground: oklch(0.16 0.05 145);
+    --over: oklch(0.72 0.16 27);
+    --over-foreground: oklch(0.16 0.05 27);
+
+    --chart-1: var(--planned);
+    --chart-2: var(--recorded-funding);
+    --chart-3: var(--actual);
+    --chart-4: var(--wants);
+    --chart-5: var(--needs);
+
+    --chart-income-planned: var(--primary);
+    --chart-income-required: oklch(0.72 0.1 285);
+
+    --sidebar: oklch(0.21 0.006 285.885);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.705 0.213 47.604);
+    --sidebar-primary-foreground: oklch(0.98 0.016 73.684);
+    --sidebar-accent: oklch(0.274 0.006 286.033);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.408 0.123 38.172);
+
+    --alert-success: oklch(0.60 0.18 142);
+    --alert-success-foreground: oklch(0.90 0.06 142);
+    --alert-success-bg: oklch(0.18 0.008 142);
+    --alert-info: oklch(0.55 0.18 255);
+    --alert-info-foreground: oklch(0.90 0.05 255);
+    --alert-info-bg: oklch(0.18 0.008 255);
+    --alert-warning: oklch(0.65 0.16 55);
+    --alert-warning-foreground: oklch(0.92 0.06 55);
+    --alert-warning-bg: oklch(0.19 0.008 55);
+    --alert-danger: oklch(0.55 0.20 27);
+    --alert-danger-foreground: oklch(0.90 0.06 27);
+    --alert-danger-bg: oklch(0.18 0.008 27);
+}

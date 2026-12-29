@@ -1,6 +1,6 @@
 # Potsure.Infrastructure
 
-Application orchestration, DI composition, and persistence helpers. Folder layout follows [ADR-0002](../../adr/adr-0002-feature-folder-source-layout.md).
+Application orchestration, DI composition, and persistence helpers. Folder layout follows [ADR-0002](../../adr/adr-0002-feature-folder-source-layout.md); summary in [CONVENTIONS.md](../../CONVENTIONS.md).
 
 | You are adding… | Location |
 |-----------------|----------|

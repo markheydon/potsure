@@ -1,12 +1,12 @@
 # Self-hosting Potsure
 
-Potsure supports **hosted** (multi-user, passkey sign-in) and **local-only** (single profile, no remote account) deployment modes. Configure the mode in `appsettings.json` under the `Deployment` section.
+Potsure supports **hosted** (multi-user, authenticated with Identity including passkeys) and **local-only** (single profile, no remote account) deployment modes. Configure the mode in `appsettings.json` under the `Deployment` section.
 
 ## Deployment modes
 
 | Mode | Typical use | Authentication |
 |------|-------------|----------------|
-| `Hosted` | Azure Container Apps or your own HTTPS host | ASP.NET Core Identity (email and password) (FR-M025) |
+| `Hosted` | Azure Container Apps or your own HTTPS host | ASP.NET Core Identity (email and password, passkey registration and sign-in) (FR-M025, FR-24) |
 | `LocalOnly` | Personal machine, no network exposure | Fixed local profile key; no sign-in UI |
 
 ## Local-only network binding

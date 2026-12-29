@@ -1,6 +1,6 @@
 # Contributing
 
-Read [docs/product-specification.md](docs/product-specification.md), [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [ROADMAP.md](ROADMAP.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md).
+Read [docs/product-specification.md](docs/product-specification.md), [GOALS.md](GOALS.md), [SCOPE.md](SCOPE.md), [ROADMAP.md](ROADMAP.md), [CONVENTIONS.md](CONVENTIONS.md), and [VERSIONING.md](VERSIONING.md). Further guides are listed in [docs/README.md](docs/README.md). Web UI work: [docs/design-system.md](docs/design-system.md) and [adr/adr-0001-web-design-system.md](adr/adr-0001-web-design-system.md).
 
 ## Development
 
