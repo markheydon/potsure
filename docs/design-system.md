@@ -2,7 +2,7 @@
 
 **Document type:** Explanation  
 **Audience:** Contributors working on `Potsure.Web`  
-**Related:** [ADR-0001: Web design system and UI kit](../adr/adr-0001-web-design-system.md), [CONVENTIONS.md](../CONVENTIONS.md)
+**Related:** [ADR-0001: Web design system and UI kit](../adr/adr-0001-web-design-system.md), [CONVENTIONS.md](../CONVENTIONS.md), [docs index](./README.md)
 
 Potsure treats the web as its own platform: the app has a distinct visual identity while using BlazorBlueprint for generic component behaviour. This document explains how those layers fit together.
 

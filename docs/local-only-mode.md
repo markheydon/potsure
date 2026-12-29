@@ -1,5 +1,9 @@
 # Local-only mode
 
+**Document type:** Explanation  
+**Audience:** Operators and contributors configuring deployment  
+**Related:** [self-host.md](./self-host.md), [deployment-storage.md](./deployment-storage.md), [docs index](./README.md)
+
 Local-only mode runs Potsure as a **single-user** instance without ASP.NET Core Identity accounts. Financial data is scoped to a fixed owner key (`local`, see `LocalOnlyOwnerAccessor.LocalOwnerKey`) and stored under the configured document data directory (`DocumentStore:DataDirectory`).
 
 ## Configuration

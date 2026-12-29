@@ -15,16 +15,26 @@ Source layout follows **[ADR-0002: Feature-folder source layout](adr/adr-0002-fe
 
 ```
 src/
+├── Potsure.AppHost/          # .NET Aspire distributed application host
+├── Potsure.ServiceDefaults/  # Shared Aspire service defaults (telemetry, health)
 ├── Potsure.Budgeting/        # Pure budget kernel (money, presets, shared domain enums)
 ├── Potsure.Statements/       # Monzo CSV parse, validate, classify, dedupe
 ├── Potsure.Recurrence/       # Recurring pattern detection (I/O-free)
 ├── Potsure.Reporting/        # Period summaries and report DTO assembly (uses Budgeting)
-├── Potsure.Data/             # EF Core DbContexts, entities, migrations
+├── Potsure.Data/             # EF Core DbContexts, entities, migrations (Identity and related)
 ├── Potsure.Infrastructure/   # DI, feature orchestration, persistence helpers - see profile below
 ├── Potsure.Web/              # Blazor host - see profile below
 └── …
 tests/
+├── Potsure.Budgeting.Tests/
+├── Potsure.Infrastructure.Tests/
+├── Potsure.Recurrence.Tests/
+├── Potsure.Reporting.Tests/
+├── Potsure.Statements.Tests/
+├── Potsure.Web.Tests/        # Hosted Identity HTTP smoke via WebApplicationFactory
 └── …
+samples/
+└── monzo/                    # Placeholder for golden CSV fixtures (see README there)
 ```
 
 ### Domain logic assemblies
@@ -64,7 +74,7 @@ Namespaces for feature code: `Potsure.Web.Features.{Name}.Pages`, `.Components`,
 
 Project-wide Razor `@using` directives: **`_Imports.razor`** at the Web project root (shell `Components/_Imports.razor` is a pointer only).
 
-Add folders (`samples/`, `docs/`, AppHost, etc.) as the product grows. Update this section when layout changes.
+Aspire AppHost and ServiceDefaults sit alongside domain and host projects; run the app through AppHost in development when using integrated blob storage. Update this section when layout changes.
 
 ---
 
