@@ -1,0 +1,31 @@
+<BbBadge Variant="@Variant" Class="@BadgeClass" AdditionalAttributes="@AdditionalAttributes">
+    @BudgetCategoryDisplay.Format(Kind)
+</BbBadge>
+
+@code {
+    [Parameter, EditorRequired]
+    public BudgetCategoryKind Kind { get; set; }
+
+    [Parameter]
+    public BadgeVariant Variant { get; set; } = BadgeVariant.Secondary;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string BadgeClass => Kind switch
+    {
+        BudgetCategoryKind.Needs => string.IsNullOrWhiteSpace(Class)
+            ? "potsure-category-needs"
+            : $"potsure-category-needs {Class}",
+        BudgetCategoryKind.Wants => string.IsNullOrWhiteSpace(Class)
+            ? "potsure-category-wants"
+            : $"potsure-category-wants {Class}",
+        BudgetCategoryKind.SavingsAndDebt => string.IsNullOrWhiteSpace(Class)
+            ? "potsure-category-savings"
+            : $"potsure-category-savings {Class}",
+        _ => Class ?? "",
+    };
+}

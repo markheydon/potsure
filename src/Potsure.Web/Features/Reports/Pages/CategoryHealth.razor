@@ -32,7 +32,7 @@ else if (_summary is not null)
                         }
                         else
                         {
-                            @UkCurrencyDisplay.Format(_summary.Value.EstimatedIncomeInRange?.Amount ?? 0m)
+                            <PotsureMoney Amount="@(_summary.Value.EstimatedIncomeInRange?.Amount ?? 0m)" />
                         }
                     </BbItemDescription>
                 </BbItemContent>
@@ -40,7 +40,7 @@ else if (_summary is not null)
             <BbItem>
                 <BbItemContent>
                     <BbItemTitle>@ReportCopy.ActualReceiptsHeading</BbItemTitle>
-                    <BbItemDescription>@UkCurrencyDisplay.Format(_summary.Value.ActualIncomeInPeriod.Amount)</BbItemDescription>
+                    <BbItemDescription><PotsureMoney Amount="@_summary.Value.ActualIncomeInPeriod.Amount" /></BbItemDescription>
                 </BbItemContent>
             </BbItem>
         </BbItemGroup>
@@ -78,31 +78,39 @@ else if (_summary is not null)
             <BbDataTableColumn TData="CategoryPeriodTableRow" TValue="BudgetCategoryKind"
                                Header="Category">
                 <CellTemplate Context="row">
-                    @FormatKind(row.Summary.Kind)
+                    <PotsureCategoryBadge Kind="@row.Summary.Kind" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="CategoryPeriodTableRow" TValue="decimal"
                                Header="Allocation">
                 <CellTemplate Context="row">
-                    @(row.Summary.NotSet ? "Not set" : UkCurrencyDisplay.Format(row.Summary.Allocation?.Amount ?? 0m))
+                    @if (row.Summary.NotSet)
+                    {
+                        <text>Not set</text>
+                    }
+                    else
+                    {
+                        <PotsureMoney Amount="@(row.Summary.Allocation?.Amount ?? 0m)" />
+                    }
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="CategoryPeriodTableRow" TValue="decimal"
                                Header="Recorded funding">
                 <CellTemplate Context="row">
-                    @UkCurrencyDisplay.Format(row.Summary.RecordedFunding.Amount)
+                    <PotsureMoney Amount="@row.Summary.RecordedFunding.Amount" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="CategoryPeriodTableRow" TValue="decimal"
                                Header="Actual activity">
                 <CellTemplate Context="row">
-                    @UkCurrencyDisplay.Format(row.Summary.ActualActivity.Amount)
+                    <PotsureMoney Amount="@row.Summary.ActualActivity.Amount" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="CategoryPeriodTableRow" TValue="decimal"
                                Header="Under / over">
                 <CellTemplate Context="row">
-                    @(row.Summary.NotSet ? "Not set" : UkCurrencyDisplay.Format(row.Summary.UnderOver?.Amount ?? 0m))
+                    <PotsureUnderOver Amount="@row.Summary.UnderOver?.Amount"
+                                      NotSet="@row.Summary.NotSet" />
                 </CellTemplate>
             </BbDataTableColumn>
         </Columns>
@@ -113,7 +121,7 @@ else if (_summary is not null)
         <BbAlert Variant="AlertVariant.Warning">
             <BbAlertTitle>Over-allocation</BbAlertTitle>
             <BbAlertDescription>
-                Recorded funding and pot assignments exceed allocation for @FormatKind(row.Kind).
+                Recorded funding and pot assignments exceed allocation for <PotsureCategoryBadge Kind="@row.Kind" />.
             </BbAlertDescription>
         </BbAlert>
     }
@@ -130,7 +138,7 @@ else if (_summary is not null)
                     <BbDataTableColumn TData="CategoryPotBreakdownLine" TValue="BudgetCategoryKind"
                                        Header="Category">
                         <CellTemplate Context="pot">
-                            @FormatKind(pot.Category)
+                            <PotsureCategoryBadge Kind="@pot.Category" />
                         </CellTemplate>
                     </BbDataTableColumn>
                     <BbDataTableColumn TData="CategoryPotBreakdownLine" TValue="string"
@@ -139,13 +147,20 @@ else if (_summary is not null)
                     <BbDataTableColumn TData="CategoryPotBreakdownLine" TValue="string"
                                        Header="Allocation to pot">
                         <CellTemplate Context="pot">
-                            @(pot.AllocationToPot is decimal allocation ? UkCurrencyDisplay.Format(allocation) : "-")
+                            @if (pot.AllocationToPot is decimal allocation)
+                            {
+                                <PotsureMoney Amount="@allocation" />
+                            }
+                            else
+                            {
+                                <text>-</text>
+                            }
                         </CellTemplate>
                     </BbDataTableColumn>
                     <BbDataTableColumn TData="CategoryPotBreakdownLine" TValue="decimal"
                                        Header="Recorded funding">
                         <CellTemplate Context="pot">
-                            @UkCurrencyDisplay.Format(pot.RecordedFunding)
+                            <PotsureMoney Amount="@pot.RecordedFunding" />
                         </CellTemplate>
                     </BbDataTableColumn>
                 </Columns>
@@ -170,7 +185,7 @@ else if (_summary is not null)
         <BbAlert Variant="AlertVariant.Warning">
             <BbAlertTitle>Uncategorised spend</BbAlertTitle>
             <BbAlertDescription>
-                @UkCurrencyDisplay.Format(_summary.Value.UncategorisedSpend.Amount) of spend is not attributed to a category.
+                <PotsureMoney Amount="@_summary.Value.UncategorisedSpend.Amount" /> of spend is not attributed to a category.
                 <BbLink Href="/reports/categorise">Assign transactions</BbLink>
                 ·
                 <BbLink Href="/reports/attribution">Reassign attributed debits</BbLink>

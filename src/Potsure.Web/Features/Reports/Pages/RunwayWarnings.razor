@@ -61,19 +61,19 @@ else
             <BbDataTableColumn TData="RunwayTableRow" TValue="string"
                                Header="Category">
                 <CellTemplate Context="row">
-                    @FormatKind(row.Line.Category)
+                    <PotsureCategoryBadge Kind="@row.Line.Category" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="RunwayTableRow" TValue="decimal"
                                Header="Projected spend">
                 <CellTemplate Context="row">
-                    @UkCurrencyDisplay.Format(row.Line.ProjectedRemainingSpend.Amount)
+                    <PotsureMoney Amount="@row.Line.ProjectedRemainingSpend.Amount" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="RunwayTableRow" TValue="decimal"
                                Header="Threshold">
                 <CellTemplate Context="row">
-                    @UkCurrencyDisplay.Format(row.Line.Threshold.Amount)
+                    <PotsureMoney Amount="@row.Line.Threshold.Amount" />
                 </CellTemplate>
             </BbDataTableColumn>
             <BbDataTableColumn TData="RunwayTableRow" TValue="bool"

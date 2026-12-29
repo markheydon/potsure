@@ -3,7 +3,7 @@
 # Conventions
 
 **Project:** Potsure  
-**Last updated:** 2026-11-21
+**Last updated:** 2026-12-29
 
 When in doubt, follow this file. Significant architecture changes need an ADR.
 
@@ -78,7 +78,20 @@ Add folders (`samples/`, `docs/`, AppHost, etc.) as the product grows. Update th
 
 ### Web UI (Potsure.Web)
 
-- **Money in Razor**: use `Potsure.Web.Resources.UkCurrencyDisplay.Format` / `FormatAbs` for displayed sterling (UK grouping and symbol). Avoid manual `£` plus `ToString("F2")` for amounts.
+Governance: **[ADR-0001: Web design system and UI kit](adr/adr-0001-web-design-system.md)**. Explanation: [docs/design-system.md](docs/design-system.md).
+
+- **Kit**: compose **BlazorBlueprint** (`Bb*`) for generic controls (buttons, inputs, tables, alerts, dialogs, charts). Do not replace the kit with ad hoc HTML controls.
+- **Identity**: brand and product colours live in **`wwwroot/styles/themes/potsure.css`**. Do not treat stock BlazorBlueprint demo themes as the product look.
+- **Product wrappers** (`Components/Shared/Potsure*.razor`): use for Potsure-specific presentation only:
+  - `PotsureMoney` for sterling amounts (backed by `UkCurrencyDisplay`).
+  - `PotsureCategoryBadge` for Needs / Wants / Savings & debt.
+  - `PotsureUnderOver` for under/over amounts (text label plus semantic colour; never colour alone).
+  - `PotsurePageHeader`, `PotsureSection`, `PotsureStatTile`, `PotsureRelatedNav`, `PotsureLoadingState`, `PotsureEmptyState` for shared chrome and empty/loading states.
+- **Money in Razor**: prefer `PotsureMoney` or `UkCurrencyDisplay.Format` / `FormatAbs`. Avoid manual `£` plus `ToString("F2")`.
+- **Categories**: prefer `PotsureCategoryBadge` or `BudgetCategoryDisplay.Format`; keep labels aligned with `BudgetCategoryDisplay` (UK English, "Savings and debt").
+- **Layout classes**: prefer `bb:`-prefixed utilities on feature and shell markup. App Tailwind output in `wwwroot/css/app.css` is for unprefixed shell utilities only; never `@source` the BlazorBlueprint package from `app-input.css`.
+- **Accessibility**: preserve keyboard order, focus rings, heading levels, and chart/table `aria-*` on new UI. Check light and dark contrast when changing tokens.
+- **Icons**: Lucide via `BlazorBlueprint.Icons.Lucide` (`LucideIcon`), consistent with existing pages.
 
 ---
 

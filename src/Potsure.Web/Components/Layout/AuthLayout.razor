@@ -1,7 +1,11 @@
 @inherits LayoutComponentBase
 
-<div class="bb:relative bb:flex bb:min-h-screen bb:flex-col">
-    <header class="bb:flex bb:h-14 bb:items-center bb:justify-end bb:px-4">
+<div class="bb:relative bb:flex bb:min-h-screen bb:flex-col bb:bg-background">
+    <header class="bb:flex bb:h-14 bb:items-center bb:justify-between bb:px-4 bb:border-b bb:border-border/60">
+        <div class="bb:flex bb:items-center bb:gap-2">
+            <LucideIcon Name="piggy-bank" Size="20" Class="bb:text-primary" aria-hidden="true" />
+            <span class="bb:font-semibold bb:text-sm">Potsure</span>
+        </div>
         <BbDarkModeToggle @rendermode="InteractiveServer"
                           Variant="ButtonVariant.Ghost" />
     </header>

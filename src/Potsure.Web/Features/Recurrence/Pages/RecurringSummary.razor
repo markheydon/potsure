@@ -50,7 +50,7 @@ else if (_model is not null)
                     <BbDataTableColumn TData="ConfirmedIncomeSummaryRow" TValue="decimal"
                                        Header="Amount">
                         <CellTemplate Context="row">
-                            @UkCurrencyDisplay.Format(row.FixedAmount ?? row.EstimateAmount ?? 0m)
+                            <PotsureMoney Amount="@(row.FixedAmount ?? row.EstimateAmount ?? 0m)" />
                         </CellTemplate>
                     </BbDataTableColumn>
                     <BbDataTableColumn TData="ConfirmedIncomeSummaryRow" TValue="string"
@@ -156,7 +156,7 @@ else if (_model is not null)
                     <BbDataTableColumn TData="ConfirmedExpenseSummaryRow" TValue="decimal"
                                        Header="Amount">
                         <CellTemplate Context="row">
-                            @UkCurrencyDisplay.Format(row.FixedAmount ?? row.StoredMonthlyEstimate ?? 0m)
+                            <PotsureMoney Amount="@(row.FixedAmount ?? row.StoredMonthlyEstimate ?? 0m)" />
                         </CellTemplate>
                     </BbDataTableColumn>
                     <BbDataTableColumn TData="ConfirmedExpenseSummaryRow" TValue="string"

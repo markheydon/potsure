@@ -29,9 +29,9 @@ public partial class CategoryHealth : IDisposable
     private List<CategoryPeriodTableRow> _categoryTableRows = [];
     private IReadOnlyList<CategoryHealthChartRow> _categoryChartRows = [];
     private ChartConfig _categoryChartConfig = ChartConfig.Create(
-        ("Allocation", new ChartSeriesConfig { Label = "Allocation", Color = "var(--chart-1)" }),
-        ("RecordedFunding", new ChartSeriesConfig { Label = "Recorded funding", Color = "var(--chart-2)" }),
-        ("Actual", new ChartSeriesConfig { Label = "Actual activity", Color = "var(--chart-3)" }));
+        ("Allocation", new ChartSeriesConfig { Label = "Allocation", Color = PotsureChartTokens.Planned }),
+        ("RecordedFunding", new ChartSeriesConfig { Label = "Recorded funding", Color = PotsureChartTokens.RecordedFunding }),
+        ("Actual", new ChartSeriesConfig { Label = "Actual activity", Color = PotsureChartTokens.Actual }));
     private bool _loading = true;
     private string? _error;
 

@@ -125,7 +125,7 @@ else
                     <ChildContent>
                         <BbAlertTitle>Suggested estimated income (not applied)</BbAlertTitle>
                         <BbAlertDescription>
-                            @UkCurrencyDisplay.Format(_incomeSuggestion.SuggestedAmount) per month equivalent (@FormatCadence(_incomeSuggestion.SuggestedCadence)).
+                            <PotsureMoney Amount="@_incomeSuggestion.SuggestedAmount" /> per month equivalent (@FormatCadence(_incomeSuggestion.SuggestedCadence)).
                             @_incomeSuggestion.Rationale
                             @if (_incomeSuggestion.ExcludedSources.Count > 0)
                             {
@@ -140,7 +140,7 @@ else
             {
                 <BbTypographyMuted AdditionalAttributes="@(new Dictionary<string, object> { ["aria-live"] = "polite" })">
                     @ReportCopy.ActualReceiptsHeading (last @_form.ActualIncomeWindowMonths month@(_form.ActualIncomeWindowMonths == 1 ? "" : "s")):
-                    @UkCurrencyDisplay.Format(_actualReceiptsInWindow.Value)
+                    <PotsureMoney Amount="@_actualReceiptsInWindow.Value" />
                 </BbTypographyMuted>
             }
 </ChildContent>

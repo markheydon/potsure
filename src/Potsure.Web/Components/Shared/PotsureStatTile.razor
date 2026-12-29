@@ -1,4 +1,4 @@
-<BbCard Class="@Class">
+<BbCard Class="@CardClass">
     <BbCardHeader Class="bb:pb-2">
         <div class="bb:flex bb:items-center bb:justify-between bb:gap-2">
             <BbCardDescription>@Label</BbCardDescription>
@@ -45,4 +45,8 @@
 
     [Parameter]
     public string? Class { get; set; }
+
+    private string CardClass => string.IsNullOrWhiteSpace(Class)
+        ? "bb:shadow-sm bb:border-border/60"
+        : $"bb:shadow-sm bb:border-border/60 {Class}";
 }

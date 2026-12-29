@@ -49,7 +49,7 @@ else if (_report is not null)
                         }
                         else
                         {
-                            @UkCurrencyDisplay.Format(_report.Value.EstimatedIncomeInRange?.Amount ?? 0m)
+                            <PotsureMoney Amount="@(_report.Value.EstimatedIncomeInRange?.Amount ?? 0m)" />
                         }
                     </BbItemDescription>
                 </BbItemContent>
@@ -57,7 +57,7 @@ else if (_report is not null)
             <BbItem>
                 <BbItemContent>
                     <BbItemTitle>@ReportCopy.ActualReceiptsHeading</BbItemTitle>
-                    <BbItemDescription>@UkCurrencyDisplay.Format(_report.Value.ActualReceiptsInPeriod.Amount)</BbItemDescription>
+                    <BbItemDescription><PotsureMoney Amount="@_report.Value.ActualReceiptsInPeriod.Amount" /></BbItemDescription>
                 </BbItemContent>
             </BbItem>
         </BbItemGroup>
@@ -68,7 +68,12 @@ else if (_report is not null)
             @foreach (CategoryCommitmentInput commitment in _report.Value.PeriodCommitments)
             {
                 <BbItem>
-                    <BbItemTitle>@FormatKind(commitment.Category): @UkCurrencyDisplay.Format(commitment.AmountInRange.Amount)</BbItemTitle>
+                    <BbItemTitle>
+                        <span class="bb:inline-flex bb:items-center bb:gap-2">
+                            <PotsureCategoryBadge Kind="@commitment.Category" />
+                            <PotsureMoney Amount="@commitment.AmountInRange.Amount" />
+                        </span>
+                    </BbItemTitle>
                 </BbItem>
             }
         </BbItemGroup>
@@ -77,15 +82,15 @@ else if (_report is not null)
     <PotsureSection Title="Required income">
         <BbTypographyP>
             Overall required:
-            @UkCurrencyDisplay.Format(_report.Value.RequiredIncome.RequiredTotal.Amount)
-            (limiting category: @FormatKind(_report.Value.RequiredIncome.LimitingCategory))
+            <PotsureMoney Amount="@_report.Value.RequiredIncome.RequiredTotal.Amount" />
+            (limiting category: <PotsureCategoryBadge Kind="@_report.Value.RequiredIncome.LimitingCategory" />)
         </BbTypographyP>
         @if (_potBreakdown.Count > 0)
         {
             <BbCollapsible>
                 <BbCollapsibleTrigger>
                     <BbButton Variant="ButtonVariant.Outline">
-                        Mapped pots for @FormatKind(_report.Value.RequiredIncome.LimitingCategory)
+                        Mapped pots for limiting category
                     </BbButton>
                 </BbCollapsibleTrigger>
                 <BbCollapsibleContent Class="bb:pt-2">
@@ -93,7 +98,7 @@ else if (_report is not null)
                         @foreach (CategoryPotBreakdownLine pot in _potBreakdown.Where(p => p.Category == _report.Value.RequiredIncome.LimitingCategory))
                         {
                             <BbItem>
-                                <BbItemTitle>@pot.PotName  -  recorded funding @UkCurrencyDisplay.Format(pot.RecordedFunding)</BbItemTitle>
+                                <BbItemTitle>@pot.PotName  -  recorded funding <PotsureMoney Amount="@pot.RecordedFunding" /></BbItemTitle>
                             </BbItem>
                         }
                     </BbItemGroup>
@@ -105,7 +110,7 @@ else if (_report is not null)
             <BbAlert Variant="AlertVariant.Warning">
                 <BbAlertTitle>Shortfall</BbAlertTitle>
                 <BbAlertDescription>
-                    Planned income is @UkCurrencyDisplay.Format(shortfall.Amount) below the required amount.
+                    Planned income is <PotsureMoney Amount="@shortfall.Amount" /> below the required amount.
                     Balance conclusion: No.
                 </BbAlertDescription>
             </BbAlert>
@@ -147,7 +152,7 @@ else if (_report is not null)
                 @foreach (ExpectedIncomePayment payment in _report.Value.ExpectedIncomePayments)
                 {
                     <BbItem>
-                        <BbItemTitle>@payment.ExpectedDate: @UkCurrencyDisplay.Format(payment.Amount.Amount)</BbItemTitle>
+                        <BbItemTitle>@payment.ExpectedDate: <PotsureMoney Amount="@payment.Amount.Amount" /></BbItemTitle>
                     </BbItem>
                 }
             </BbItemGroup>
