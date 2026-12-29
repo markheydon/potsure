@@ -6,6 +6,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Lifts BlazorBlueprint's transitive copy (GHSA-rqwp-67g9-2w53). -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
