@@ -19,4 +19,13 @@ var web = builder.AddDotnetProject("web", "../Potsure.Web/Potsure.Web.csproj")
     .WithComputeEnvironment(aca)
     .PublishAsAzureContainerApp((_, _) => { });
 
+bool disableHttpsForIntegrationTests =
+    string.Equals(Environment.GetEnvironmentVariable("POTSURE_ASPIRE_INTEGRATION_TESTS"), "1", StringComparison.Ordinal)
+    || string.Equals(builder.Configuration["Testing:DisableHttpsRedirection"], "true", StringComparison.OrdinalIgnoreCase);
+
+if (disableHttpsForIntegrationTests)
+{
+    web.WithEnvironment("Testing__DisableHttpsRedirection", "true");
+}
+
 builder.Build().Run();

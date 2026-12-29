@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Potsure.Infrastructure;
@@ -12,6 +13,7 @@ namespace Potsure.Web.Tests;
 
 /// <summary>
 /// Kestrel-only factory so Playwright can drive the app over real HTTP (no in-process TestServer).
+/// Uses file document stores instead of the AppHost <c>userdata</c> blob reference for fast UI smoke; see <c>Potsure.AppHost.Tests</c> AspireE2E tier.
 /// </summary>
 public sealed class PlaywrightPotsureWebApplicationFactory : WebApplicationFactory<Program>
 {
@@ -25,7 +27,7 @@ public sealed class PlaywrightPotsureWebApplicationFactory : WebApplicationFacto
     {
         builder.UseSetting("Deployment:Mode", "Hosted");
         builder.UseEnvironment("Development");
-        builder.ConfigureServices(services =>
+        builder.ConfigureTestServices(services =>
         {
             RemoveService<IUserDocumentStore>(services);
             RemoveService<IIdentityDocumentStore>(services);

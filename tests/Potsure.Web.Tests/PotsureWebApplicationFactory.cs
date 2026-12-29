@@ -8,6 +8,9 @@ using Potsure.Infrastructure.Persistence;
 
 namespace Potsure.Web.Tests;
 
+/// <summary>
+/// In-process hosted Identity smoke tests. File document stores substitute AppHost blob persistence for speed; not Aspire parity.
+/// </summary>
 public sealed class PotsureWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string dataDirectory = Path.Combine(Path.GetTempPath(), "potsure-waf", Guid.NewGuid().ToString());

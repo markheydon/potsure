@@ -13,6 +13,7 @@
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
     <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
   </ItemGroup>
 
   <!-- BlazorBlueprint UI -->

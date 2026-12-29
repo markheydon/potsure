@@ -54,13 +54,21 @@ Upload `tests/Potsure.Statements.Tests/Fixtures/not-monzo-layout.csv` via `/impo
 
 ## 6. Playwright import journey (constitution II)
 
-After `tasks.md` T044–T045:
+Two tiers:
+
+| Tier | Project | Filter | Persistence |
+|------|---------|--------|-------------|
+| Fast UI smoke | `tests/Potsure.Web.Tests` | `Category=Playwright` | File stores via `WebApplicationFactory` (not AppHost blob) |
+| Aspire E2E | `tests/Potsure.AppHost.Tests` | `Category=AspireE2E` | Real AppHost, Azurite `userdata`, `AddAzureBlobContainerClient` |
 
 ```bash
-dotnet test tests/Potsure.Web.Tests/Potsure.Web.Tests.csproj -c Release --filter "FullyQualifiedName~Import"
+dotnet test tests/Potsure.Web.Tests/Potsure.Web.Tests.csproj -c Release --filter "Category=Playwright"
+dotnet test tests/Potsure.AppHost.Tests/Potsure.AppHost.Tests.csproj -c Release --filter "Category=AspireE2E"
 ```
 
-Adjust project path and filter to match the Playwright test assembly once scaffolded. **Expected**: First-time `/import` upload passes; SC-005 timing assertion completes within 30 seconds for `monzo-golden-valid.csv`.
+Opt out locally when Docker or browsers are unavailable: `POTSURE_SKIP_PLAYWRIGHT=1`, `POTSURE_SKIP_ASPIRE_E2E=1`.
+
+**Expected**: First-time `/import` upload passes in both tiers; SC-005 timing assertion completes within 30 seconds (60 seconds in CI for Aspire E2E). Section **3** remains the manual AppHost dashboard check.
 
 ## 7. Success criteria spot checks
 

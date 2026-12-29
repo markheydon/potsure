@@ -40,6 +40,18 @@ A Docker volume named `x509stores` is mounted at `/home/vscode/.dotnet/corefx/cr
 
 The removed `scripts/export-dev-cert-for-windows-host.sh` workflow (public cert under `.local/aspnetcore-localhost.crt` and `Import-Certificate` on Windows) is **not** part of the current setup. For manual validation from a **host** browser, prefer the **HTTP** web URL shown on the Aspire dashboard, or run the browser inside the Dev Container. HTTPS to forwarded `localhost` ports from the host may still show certificate warnings unless you trust the dev cert on the host yourself.
 
+## Automated tests
+
+The container includes Docker-in-Docker so Aspire integration tests in `tests/Potsure.AppHost.Tests` can start Azurite and the modelled `userdata` blob reference. After a Release build, install Playwright Chromium the same way CI does:
+
+```bash
+dotnet build Potsure.slnx -c Release -warnaserror
+pwsh tests/Potsure.Web.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+dotnet test Potsure.slnx -c Release --no-build
+```
+
+To skip browser or Aspire-hosted journeys when tooling is missing, set `POTSURE_SKIP_PLAYWRIGHT=1` and/or `POTSURE_SKIP_ASPIRE_E2E=1`. Filters and tiers are documented in [CONVENTIONS.md](../CONVENTIONS.md) (Testing) and the active feature quickstart under `specs/`.
+
 ## Related files
 
 | Path | Role |

@@ -12,7 +12,7 @@ dotnet build Potsure.slnx -c Release -warnaserror
 dotnet test Potsure.slnx -c Release --no-build
 ```
 
-Automated coverage is layered unit and integration tests under `tests/Potsure.*.Tests` (golden parsing, budgeting maths, infrastructure, hosted Identity HTTP). Manual checks follow the acceptance outcomes in [docs/product-specification.md](docs/product-specification.md) and the active slice quickstart once that slice exists. See [CONVENTIONS.md](CONVENTIONS.md) (Testing).
+Automated coverage is layered under `tests/Potsure.*.Tests`: golden parsing, budgeting maths, infrastructure orchestration, hosted Identity HTTP via `WebApplicationFactory`, Playwright UI smoke (`Category=Playwright` in `Potsure.Web.Tests`), and Aspire plus Azurite `userdata` integration (`Category=AspireE2E` in `Potsure.AppHost.Tests`). CI installs Chromium for Playwright; locally set `POTSURE_SKIP_PLAYWRIGHT=1` or `POTSURE_SKIP_ASPIRE_E2E=1` when browsers or Docker are unavailable. Manual checks follow the acceptance outcomes in [docs/product-specification.md](docs/product-specification.md) and the active slice quickstart under `specs/` when one exists. See [CONVENTIONS.md](CONVENTIONS.md) (Testing).
 
 ## Pull requests
 
