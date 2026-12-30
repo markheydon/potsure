@@ -47,6 +47,9 @@ public sealed class MonzoCsvParserTests
         Assert.Equal("Currency must be GBP.", error.Reason);
         Assert.Equal(2, error.RowNumber);
         Assert.Equal(1, result.TotalDataLineCount);
+        Assert.Equal(new DateOnly(2026, 10, 11), error.TransactionDate);
+        Assert.Equal(-10.00m, error.Amount);
+        Assert.Equal("Foreign Merchant", error.PayeeOrName);
     }
 
     [Fact]
@@ -83,6 +86,8 @@ public sealed class MonzoCsvParserTests
         MonzoParseError error = Assert.Single(result.Errors);
         Assert.Equal("Amount is invalid.", error.Reason);
         Assert.Equal(2, error.RowNumber);
+        Assert.Equal(new DateOnly(2026, 10, 1), error.TransactionDate);
+        Assert.Equal("Shop", error.PayeeOrName);
     }
 
     [Fact]
@@ -98,6 +103,9 @@ public sealed class MonzoCsvParserTests
         MonzoParseError error = Assert.Single(result.Errors);
         Assert.Contains("Date", error.Reason, StringComparison.Ordinal);
         Assert.Equal(2, error.RowNumber);
+        Assert.Null(error.TransactionDate);
+        Assert.Equal(-1.00m, error.Amount);
+        Assert.Equal("Shop", error.PayeeOrName);
     }
 
     [Fact]

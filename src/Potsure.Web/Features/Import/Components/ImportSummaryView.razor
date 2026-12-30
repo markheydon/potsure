@@ -2,26 +2,66 @@
 
 <div class="bb:flex bb:flex-col bb:gap-6">
     <div class="bb:grid bb:gap-4 bb:sm:grid-cols-2 bb:lg:grid-cols-4">
-        <PotsureStatTile Label="New transactions" Value="@Session.AcceptedCount.ToString()" Icon="circle-check" />
+        <PotsureStatTile Label="Rows processed" Value="@Session.RowsProcessed.ToString()" Icon="list" />
+        <PotsureStatTile Label="Net new stored" Value="@Session.NetNewStoredCount.ToString()" Icon="circle-check" />
+        <PotsureStatTile Label="Duplicates skipped" Value="@Session.DuplicateCount.ToString()" Icon="copy" />
         <PotsureStatTile Label="Failed rows" Value="@Session.FailedRowCount.ToString()" Icon="skip-forward" />
-        <PotsureStatTile Label="Already imported" Value="@Session.DuplicateCount.ToString()" Icon="copy" />
-        <PotsureStatTile Label="Ambiguity warnings" Value="@Session.AmbiguityWarningCount.ToString()" Icon="triangle-alert" />
     </div>
+
+    @if (Session.AmbiguityWarningCount > 0)
+    {
+        <BbAlert Variant="AlertVariant.Warning">
+            <Icon><LucideIcon Name="triangle-alert" Size="18" /></Icon>
+            <ChildContent>
+                <BbAlertDescription>
+                    @Session.AmbiguityWarningCount row@(Session.AmbiguityWarningCount == 1 ? string.Empty : "s") imported with ambiguity warnings (date, amount, and payee matched multiple existing transactions).
+                </BbAlertDescription>
+            </ChildContent>
+        </BbAlert>
+    }
 
     @foreach (FileImportResult file in Session.Files)
     {
-        IReadOnlyList<RowMessage> fileMessages = CollectFileDisplayMessages(file);
         <PotsureSection Title="@file.FileName" Description="@DescribeFileOutcome(file)">
-            @if (fileMessages.Count > 0)
+            <div class="bb:mb-4 bb:grid bb:gap-3 bb:sm:grid-cols-2 bb:lg:grid-cols-4">
+                <PotsureStatTile Label="Rows processed" Value="@file.RowsProcessed.ToString()" Icon="list" />
+                <PotsureStatTile Label="Net new stored" Value="@file.NetNewStoredCount.ToString()" Icon="circle-check" />
+                <PotsureStatTile Label="Duplicates skipped" Value="@file.DuplicateCount.ToString()" Icon="copy" />
+                <PotsureStatTile Label="Failed rows" Value="@file.FailedRowCount.ToString()" Icon="skip-forward" />
+            </div>
+
+            @if (file.FileMessages.Count > 0)
             {
-                <BbItemGroup>
-                    @foreach (RowMessage message in fileMessages)
+                <BbItemGroup Class="bb:mb-4">
+                    @foreach (string message in file.FileMessages)
                     {
                         <BbItem>
-                            <BbItemTitle>@FormatRowMessage(message)</BbItemTitle>
+                            <BbItemTitle>@message</BbItemTitle>
                         </BbItem>
                     }
                 </BbItemGroup>
+            }
+
+            @foreach (RowOutcomeGroup group in file.RowOutcomeGroups)
+            {
+                <BbCollapsible Class="bb:mb-2">
+                    <BbCollapsibleTrigger>
+                        <BbButton Variant="ButtonVariant.Outline" Class="bb:w-full bb:justify-between">
+                            <span>@FormatGroupSummary(group)</span>
+                            <LucideIcon Name="chevron-down" Size="16" />
+                        </BbButton>
+                    </BbCollapsibleTrigger>
+                    <BbCollapsibleContent Class="bb:pt-2">
+                        <BbItemGroup>
+                            @foreach (ExpandedRowLine line in group.Rows)
+                            {
+                                <BbItem>
+                                    <BbItemTitle>@FormatExpandedLine(line)</BbItemTitle>
+                                </BbItem>
+                            }
+                        </BbItemGroup>
+                    </BbCollapsibleContent>
+                </BbCollapsible>
             }
         </PotsureSection>
     }
@@ -79,16 +119,16 @@
     {
         get
         {
-            if (Session.AcceptedCount > 0 && Session.DuplicateCount > 0)
+            if (Session.NetNewStoredCount > 0 && Session.DuplicateCount > 0)
             {
                 return
-                    $"Added {Session.AcceptedCount} new transaction{(Session.AcceptedCount == 1 ? string.Empty : "s")}; " +
+                    $"Added {Session.NetNewStoredCount} new transaction{(Session.NetNewStoredCount == 1 ? string.Empty : "s")}; " +
                     $"{Session.DuplicateCount} row{(Session.DuplicateCount == 1 ? string.Empty : "s")} were already in Potsure.";
             }
 
-            if (Session.AcceptedCount > 0)
+            if (Session.NetNewStoredCount > 0)
             {
-                return $"Added {Session.AcceptedCount} new transaction{(Session.AcceptedCount == 1 ? string.Empty : "s")}.";
+                return $"Added {Session.NetNewStoredCount} new transaction{(Session.NetNewStoredCount == 1 ? string.Empty : "s")}.";
             }
 
             if (Session.DuplicateCount > 0)
@@ -108,20 +148,17 @@
 
     private static string DescribeFileOutcome(FileImportResult file)
     {
-        if (file.Status is FileImportStatus.RejectedLayout or FileImportStatus.RejectedLimits
-            or FileImportStatus.RejectedAccount or FileImportStatus.RolledBack or FileImportStatus.Failed)
+        if (file.FileMessages.Count > 0
+            && file.Status is FileImportStatus.RejectedLayout or FileImportStatus.RejectedLimits
+                or FileImportStatus.RejectedAccount or FileImportStatus.RolledBack or FileImportStatus.Failed)
         {
-            RowMessage? fileLevel = file.RowMessages.FirstOrDefault(m => m.RowNumber == 0);
-            if (fileLevel is not null)
-            {
-                return fileLevel.Reason;
-            }
+            return file.FileMessages[0];
         }
 
         return file.Status switch
         {
             FileImportStatus.Completed =>
-                $"{file.AcceptedCount} accepted, {file.DuplicateCount} duplicates, {file.FailedRowCount} failed rows.",
+                $"{file.NetNewStoredCount} net new, {file.DuplicateCount} duplicates, {file.FailedRowCount} failed, {file.RowsProcessed} rows processed.",
             FileImportStatus.RejectedLayout => "Rejected: unsupported layout.",
             FileImportStatus.RejectedLimits => "Rejected: file exceeds size or row limits.",
             FileImportStatus.RejectedAccount => "Rejected: different Monzo account.",
@@ -130,23 +167,16 @@
         };
     }
 
-    private static IReadOnlyList<RowMessage> CollectFileDisplayMessages(FileImportResult file)
+    private static string FormatGroupSummary(RowOutcomeGroup group) =>
+        $"{group.Count} row{(group.Count == 1 ? string.Empty : "s")}: {group.Reason}";
+
+    private static string FormatExpandedLine(ExpandedRowLine line)
     {
-        List<RowMessage> messages = [];
-        foreach (RowMessage row in file.RowMessages)
-        {
-            if (row.Kind is RowImportKind.Failed or RowImportKind.Duplicate or RowImportKind.AcceptedWithAmbiguity
-                && (row.RowNumber > 0 || file.Status == FileImportStatus.Completed))
-            {
-                messages.Add(row);
-            }
-        }
-
-        return messages;
+        string dateText = line.TransactionDate == default
+            ? "-"
+            : line.TransactionDate.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        string amountText = line.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        string nameText = string.IsNullOrWhiteSpace(line.PayeeOrName) ? "-" : line.PayeeOrName;
+        return $"Row {line.RowNumber}: {dateText}, {amountText}, {nameText} - {line.Reason}";
     }
-
-    private static string FormatRowMessage(RowMessage message) =>
-        message.RowNumber > 0
-            ? $"Row {message.RowNumber}: {message.Reason}"
-            : message.Reason;
 }

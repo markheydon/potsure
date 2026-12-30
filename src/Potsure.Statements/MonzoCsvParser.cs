@@ -61,17 +61,33 @@ public static class MonzoCsvParser
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
+                string dateText = csv.GetString(MapHeader(columnMap, "Date"));
+                string name = csv.GetString(MapHeader(columnMap, "Name"));
+                string amountText = csv.GetString(MapHeader(columnMap, "Amount"));
                 string currency = csv.GetString(MapHeader(columnMap, "Currency"));
+                DateOnly? parsedDate = TryParseDate(dateText);
+                decimal? parsedAmount = TryParseAmount(amountText);
+                string? payeeOrName = string.IsNullOrWhiteSpace(name) ? null : name;
+
                 if (!string.Equals(currency, "GBP", StringComparison.Ordinal))
                 {
-                    errors.Add(new MonzoParseError(rowNumber, "Currency must be GBP."));
+                    errors.Add(new MonzoParseError(
+                        rowNumber,
+                        "Currency must be GBP.",
+                        parsedDate,
+                        parsedAmount,
+                        payeeOrName));
                     continue;
                 }
 
-                string dateText = csv.GetString(MapHeader(columnMap, "Date"));
-                if (!DateOnly.TryParseExact(dateText, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+                if (parsedDate is not DateOnly date)
                 {
-                    errors.Add(new MonzoParseError(rowNumber, "Date is invalid or not in dd/MM/yyyy format."));
+                    errors.Add(new MonzoParseError(
+                        rowNumber,
+                        "Date is invalid or not in dd/MM/yyyy format.",
+                        parsedDate,
+                        parsedAmount,
+                        payeeOrName));
                     continue;
                 }
 
@@ -85,10 +101,14 @@ public static class MonzoCsvParser
                     }
                 }
 
-                string amountText = csv.GetString(MapHeader(columnMap, "Amount"));
-                if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal amount))
+                if (parsedAmount is not decimal amount)
                 {
-                    errors.Add(new MonzoParseError(rowNumber, "Amount is invalid."));
+                    errors.Add(new MonzoParseError(
+                        rowNumber,
+                        "Amount is invalid.",
+                        date,
+                        parsedAmount,
+                        payeeOrName));
                     continue;
                 }
 
@@ -96,6 +116,9 @@ public static class MonzoCsvParser
                         csv,
                         MapHeader(columnMap, "Money Out"),
                         rowNumber,
+                        date,
+                        amount,
+                        payeeOrName,
                         errors,
                         out decimal? moneyOut))
                 {
@@ -106,6 +129,9 @@ public static class MonzoCsvParser
                         csv,
                         MapHeader(columnMap, "Money In"),
                         rowNumber,
+                        date,
+                        amount,
+                        payeeOrName,
                         errors,
                         out decimal? moneyIn))
                 {
@@ -129,7 +155,7 @@ public static class MonzoCsvParser
                     date,
                     time,
                     csv.GetString(MapHeader(columnMap, "Type")),
-                    csv.GetString(MapHeader(columnMap, "Name")),
+                    name,
                     amount,
                     currency,
                     description,
@@ -154,6 +180,9 @@ public static class MonzoCsvParser
         CsvReader csv,
         string header,
         int rowNumber,
+        DateOnly transactionDate,
+        decimal amount,
+        string? payeeOrName,
         List<MonzoParseError> errors,
         out decimal? value)
     {
@@ -171,12 +200,37 @@ public static class MonzoCsvParser
 
         if (!decimal.TryParse(fieldValue, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsed))
         {
-            errors.Add(new MonzoParseError(rowNumber, $"{header} is invalid."));
+            errors.Add(new MonzoParseError(
+                rowNumber,
+                $"{header} is invalid.",
+                transactionDate,
+                amount,
+                payeeOrName));
             return false;
         }
 
         value = parsed;
         return true;
+    }
+
+    private static DateOnly? TryParseDate(string dateText)
+    {
+        if (DateOnly.TryParseExact(dateText, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+        {
+            return date;
+        }
+
+        return null;
+    }
+
+    private static decimal? TryParseAmount(string amountText)
+    {
+        if (decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal amount))
+        {
+            return amount;
+        }
+
+        return null;
     }
 
     public static IReadOnlyList<string> StandardHeaders() => RequiredHeaders;

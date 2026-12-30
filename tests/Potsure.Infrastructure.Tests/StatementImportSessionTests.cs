@@ -22,6 +22,8 @@ public sealed class StatementImportSessionTests
         StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
         PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
 
+        int uploadsBefore = await db.StatementUploads.CountAsync(TestContext.Current.CancellationToken);
+
         await using FileStream validStream = File.OpenRead(validPath);
         await using FileStream invalidStream = File.OpenRead(invalidPath);
         StatementImportSessionResult result = await importService.ImportSessionAsync(
@@ -32,19 +34,13 @@ public sealed class StatementImportSessionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.Files.Count);
-        Assert.True(result.AcceptedCount > 0);
+        Assert.True(result.NetNewStoredCount > 0);
         Assert.Equal(FileImportStatus.Completed, result.Files[0].Status);
         Assert.Equal(FileImportStatus.RejectedLayout, result.Files[1].Status);
-        RowMessage layoutMessage = Assert.Single(
-            result.Files[1].RowMessages,
-            m => m.RowNumber == 0);
-        Assert.Contains("Missing required columns", layoutMessage.Reason, StringComparison.Ordinal);
-        Assert.Contains("Date", layoutMessage.Reason, StringComparison.Ordinal);
-        Assert.Contains("Currency", layoutMessage.Reason, StringComparison.Ordinal);
-        StatementUploadEntity? rejectedUpload = await db.StatementUploads
-            .SingleOrDefaultAsync(u => u.Id == result.Files[1].UploadId, TestContext.Current.CancellationToken);
-        Assert.NotNull(rejectedUpload);
-        Assert.Contains("Missing required columns", rejectedUpload.SkippedReasonsJson, StringComparison.Ordinal);
+        Assert.Contains("Missing required columns", result.Files[1].FileMessages[0], StringComparison.Ordinal);
+        Assert.Contains("Date", result.Files[1].FileMessages[0], StringComparison.Ordinal);
+        Assert.Contains("Currency", result.Files[1].FileMessages[0], StringComparison.Ordinal);
+        Assert.Equal(uploadsBefore, await db.StatementUploads.CountAsync(TestContext.Current.CancellationToken));
         Assert.True(await db.Transactions.CountAsync(TestContext.Current.CancellationToken) > 0);
     }
 
@@ -58,7 +54,6 @@ public sealed class StatementImportSessionTests
         ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
-        PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
 
         StatementImportSessionResult result = await importService.ImportSessionAsync(
             [
@@ -67,20 +62,15 @@ public sealed class StatementImportSessionTests
             ],
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Files[0].AcceptedCount > 0);
+        Assert.True(result.Files[0].NetNewStoredCount > 0);
         Assert.True(result.Files[1].DuplicateCount > 0);
-        List<RowMessage> duplicates =
-            result.Files[1].RowMessages.Where(m => m.Kind == RowImportKind.Duplicate).ToList();
-        Assert.NotEmpty(duplicates);
-        Assert.All(
-            duplicates,
-            m => Assert.Contains("alpha.csv", m.Reason, StringComparison.Ordinal));
-
-        StatementUploadEntity? secondUpload = await db.StatementUploads
-            .SingleOrDefaultAsync(u => u.Id == result.Files[1].UploadId, TestContext.Current.CancellationToken);
-        Assert.NotNull(secondUpload);
-        Assert.Contains("alpha.csv", secondUpload.SkippedReasonsJson, StringComparison.Ordinal);
-        Assert.Contains("Row ", secondUpload.SkippedReasonsJson, StringComparison.Ordinal);
+        RowOutcomeGroup duplicateGroup = Assert.Single(
+            result.Files[1].RowOutcomeGroups,
+            g => g.Kind == RowImportKind.Duplicate && g.Reason.Contains("alpha.csv", StringComparison.Ordinal));
+        Assert.True(duplicateGroup.Count > 0);
+        ExpandedRowLine line = duplicateGroup.Rows[0];
+        Assert.True(line.RowNumber > 0);
+        Assert.False(string.IsNullOrWhiteSpace(line.PayeeOrName));
     }
 
     [Fact]
@@ -98,7 +88,7 @@ public sealed class StatementImportSessionTests
         StatementImportSessionResult first = await importService.ImportSessionAsync(
             [new ImportSessionFileRequest("first.csv", new MemoryStream(csvBytes))],
             cancellationToken: TestContext.Current.CancellationToken);
-        int acceptedFirst = first.AcceptedCount;
+        int acceptedFirst = first.NetNewStoredCount;
         Assert.True(acceptedFirst > 0);
 
         StatementImportSessionResult second = await importService.ImportSessionAsync(
@@ -108,7 +98,7 @@ public sealed class StatementImportSessionTests
             ],
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(0, second.Files[0].AcceptedCount);
+        Assert.Equal(0, second.Files[0].NetNewStoredCount);
         Assert.True(second.Files[0].DuplicateCount > 0);
         Assert.Equal(acceptedFirst, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
     }
@@ -143,8 +133,8 @@ public sealed class StatementImportSessionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(FileImportStatus.RejectedLimits, result.Files[1].Status);
-        Assert.Equal(0, result.Files[1].AcceptedCount);
-        Assert.True(result.Files[0].AcceptedCount > 0);
+        Assert.Equal(0, result.Files[1].NetNewStoredCount);
+        Assert.True(result.Files[0].NetNewStoredCount > 0);
         Assert.True(await db.Transactions.CountAsync(TestContext.Current.CancellationToken) > 0);
     }
 
@@ -174,25 +164,15 @@ public sealed class StatementImportSessionTests
 
             Assert.Equal(2, result.Files.Count);
             Assert.Equal(FileImportStatus.Completed, result.Files[0].Status);
-            Assert.True(result.Files[0].AcceptedCount > 0);
+            Assert.True(result.Files[0].NetNewStoredCount > 0);
             Assert.Equal(FileImportStatus.RolledBack, result.Files[1].Status);
-            Assert.Equal(0, result.Files[1].AcceptedCount);
+            Assert.Equal(0, result.Files[1].NetNewStoredCount);
 
             int storedCount = await db.Transactions.CountAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(result.Files[0].AcceptedCount, storedCount);
-
-            List<TransactionEntity> storedTransactions =
-                await db.Transactions.ToListAsync(TestContext.Current.CancellationToken);
-            int failedFileRows = storedTransactions.Count(t => t.UploadBatchId == result.Files[1].UploadId);
-            Assert.Equal(0, failedFileRows);
-
-            StatementUploadEntity? failedUpload = await db.StatementUploads
-                .SingleOrDefaultAsync(u => u.Id == result.Files[1].UploadId, TestContext.Current.CancellationToken);
-            Assert.NotNull(failedUpload);
-            Assert.Equal(StatementUploadStatus.RolledBack, failedUpload.Status);
+            Assert.Equal(result.Files[0].NetNewStoredCount, storedCount);
             Assert.Contains(
                 "No transactions were kept from this file.",
-                failedUpload.SkippedReasonsJson,
+                result.Files[1].FileMessages[0],
                 StringComparison.Ordinal);
         }
         finally
@@ -227,7 +207,7 @@ public sealed class StatementImportSessionTests
 
         FileImportResult file = Assert.Single(result.Files);
         Assert.Equal(FileImportStatus.RejectedLimits, file.Status);
-        Assert.Equal(0, file.AcceptedCount);
+        Assert.Equal(0, file.NetNewStoredCount);
         Assert.Equal(0, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
     }
 
@@ -285,24 +265,20 @@ public sealed class StatementImportSessionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         FileImportResult file = Assert.Single(result.Files);
-        Assert.Equal(1, file.AcceptedCount);
+        Assert.Equal(1, file.NetNewStoredCount);
         Assert.Equal(1, file.AmbiguityWarningCount);
         Assert.Equal(0, file.FailedRowCount);
-        RowMessage ambiguity = Assert.Single(
-            file.RowMessages,
-            m => m.Kind == RowImportKind.AcceptedWithAmbiguity);
-        Assert.True(ambiguity.RowNumber > 0);
-        Assert.Equal(2, ambiguity.RowNumber);
-
-        StatementUploadEntity? upload = await db.StatementUploads
-            .SingleOrDefaultAsync(u => u.Id == file.UploadId, TestContext.Current.CancellationToken);
-        Assert.NotNull(upload);
-        Assert.Contains("Multiple existing transactions match", upload.SkippedReasonsJson, StringComparison.Ordinal);
-        Assert.Contains("Row 2", upload.SkippedReasonsJson, StringComparison.Ordinal);
+        RowOutcomeGroup ambiguityGroup = Assert.Single(
+            file.RowOutcomeGroups,
+            g => g.Kind == RowImportKind.AcceptedWithAmbiguity);
+        ExpandedRowLine line = Assert.Single(ambiguityGroup.Rows);
+        Assert.Equal(2, line.RowNumber);
+        Assert.Equal(payee, line.PayeeOrName);
+        Assert.Contains("Multiple existing transactions match", line.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task HeaderOnlyFile_PersistsZeroRowGuidanceInSkippedReasons()
+    public async Task HeaderOnlyFile_ReturnsZeroRowGuidanceInFileMessages()
     {
         const string owner = "session-header-only";
         const string csv = "Transaction ID,Date,Time,Type,Name,Amount,Currency\n";
@@ -310,17 +286,64 @@ public sealed class StatementImportSessionTests
         ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
-        PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
 
         StatementImportSessionResult result = await importService.ImportSessionAsync(
             [new ImportSessionFileRequest("header-only.csv", new MemoryStream(Encoding.UTF8.GetBytes(csv)))],
             cancellationToken: TestContext.Current.CancellationToken);
 
         FileImportResult file = Assert.Single(result.Files);
-        Assert.Equal(0, file.AcceptedCount);
-        StatementUploadEntity? upload = await db.StatementUploads
-            .SingleOrDefaultAsync(u => u.Id == file.UploadId, TestContext.Current.CancellationToken);
-        Assert.NotNull(upload);
-        Assert.Contains("Download a fresh CSV export from Monzo", upload.SkippedReasonsJson, StringComparison.Ordinal);
+        Assert.Equal(0, file.NetNewStoredCount);
+        Assert.Contains(
+            "Download a fresh CSV export from Monzo",
+            Assert.Single(file.FileMessages),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NonGbpRow_FailedOutcomeCarriesSourceRowIdentityInExpandedLines()
+    {
+        const string owner = "session-non-gbp-expanded";
+        string fixturePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-non-gbp-row.csv");
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+
+        await using FileStream stream = File.OpenRead(fixturePath);
+        StatementImportSessionResult result = await importService.ImportSessionAsync(
+            [new ImportSessionFileRequest("non-gbp.csv", stream)],
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        FileImportResult file = Assert.Single(result.Files);
+        Assert.Equal(1, file.FailedRowCount);
+        RowOutcomeGroup failedGroup = Assert.Single(file.RowOutcomeGroups, g => g.Kind == RowImportKind.Failed);
+        ExpandedRowLine line = Assert.Single(failedGroup.Rows);
+        Assert.Equal(new DateOnly(2026, 10, 11), line.TransactionDate);
+        Assert.Equal(-10.00m, line.Amount);
+        Assert.Equal("Foreign Merchant", line.PayeeOrName);
+    }
+
+    [Fact]
+    public async Task SessionRollUp_MatchesPerFileMetrics()
+    {
+        const string owner = "session-rollup-metrics";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+
+        StatementImportSessionResult result = await importService.ImportSessionAsync(
+            [
+                new ImportSessionFileRequest("a.csv", new MemoryStream(csvBytes)),
+                new ImportSessionFileRequest("b.csv", new MemoryStream(csvBytes)),
+            ],
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(result.Files.Sum(f => f.RowsProcessed), result.RowsProcessed);
+        Assert.Equal(result.Files.Sum(f => f.NetNewStoredCount), result.NetNewStoredCount);
+        Assert.Equal(result.Files.Sum(f => f.DuplicateCount), result.DuplicateCount);
+        Assert.Equal(result.Files.Sum(f => f.FailedRowCount), result.FailedRowCount);
     }
 }

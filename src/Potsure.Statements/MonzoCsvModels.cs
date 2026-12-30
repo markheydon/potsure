@@ -13,7 +13,12 @@ public sealed record MonzoCsvRow(
     decimal? MoneyIn,
     int SourceRowNumber);
 
-public sealed record MonzoParseError(int RowNumber, string Reason);
+public sealed record MonzoParseError(
+    int RowNumber,
+    string Reason,
+    DateOnly? TransactionDate = null,
+    decimal? Amount = null,
+    string? PayeeOrName = null);
 
 public sealed record MonzoParseResult(
     IReadOnlyList<MonzoCsvRow> Rows,

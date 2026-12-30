@@ -248,3 +248,19 @@ Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Impo
 - [X] T061 Add golden `MonzoCsvParser` tests asserting field-named failure reasons for invalid `Amount` and invalid `Date` rows per FR-008 and T057 (`tests/Potsure.Statements.Tests/MonzoCsvParserTests.cs`) (missing)
 - [X] T062 Extend `StatementImportSessionTests` to reload `StatementUpload` entities after import and assert `SkippedReasonsJson` contains cross-file duplicate text, ambiguity warning text, and `MonzoImportUserMessages.NoTransactionRowsInFile` when applicable per FR-012 and T059 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (partial)
 - [X] T063 Assert rolled-back upload `SkippedReasonsJson` includes the file failure reason in `SimulatedMidFileFailure_RollsBackFailedFile_KeepsPriorFileInSession` per FR-013 and T046 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (partial)
+
+## Phase 12: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-30): FR-012 durable state vs persisted session/upload audit trail, and import outcome contract grouping/metrics in DTOs and UI.
+
+- [X] T064 Refactor `ImportSessionAsync` and persistence so durable user state after import holds only `Transaction` rows and `MonzoAccountAssociation` per FR-012 and `data-model.md` (stop persisting `StatementImportSession`/`StatementUpload` outcome roll-ups, `OutcomeSummaryJson`, and `SkippedReasonsJson`; use run-scoped in-memory tracking for ordered files and per-file rollback instead of upload entities) (`StatementImportService`, `Potsure.Data` entities/graph, repositories, migrator) (contradicts)
+- [X] T065 Extend `StatementImportSessionResult` and `FileImportResult` with `RowsProcessed`, `NetNewStoredCount`, separate `FileMessages`, and `RowOutcomeGroup`/`ExpandedRowLine` shapes per `contracts/statement-import-outcome.md`; populate counts (including `TotalDataLineCount` per file) and roll-up invariants in `StatementImportService` per FR-007 (partial)
+- [X] T066 Update `ImportSummaryView` session header and each file section to show the four FR-007 metrics (rows processed, net new stored, duplicates skipped, failed rows) and render `RowOutcomeGroup` summaries with `BbCollapsible` expansion to row lines that include data row number, date, amount, and payee or name per FR-007, FR-008, and US1/AC2 (partial)
+- [X] T067 Thread date, amount, and payee or name from `MonzoCsvRow` (and parse errors where available) into duplicate, failed, and ambiguity row outcomes so expanded lines match the contract without re-reading CSV per FR-008 (`StatementImportOutcomeModels`, row message construction in `StatementImportService`, parser error payloads as needed) (partial)
+- [X] T068 Replace Infrastructure tests that reload `StatementUpload.SkippedReasonsJson` or session outcome JSON with assertions on the ephemeral `StatementImportSessionResult`/`FileImportResult` returned from `ImportSessionAsync` after T064–T065 per FR-012 and constitution II (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (partial)
+
+## Phase 13: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-30, post Phase 12).
+
+- [X] T069 Populate failed-row `ExpandedRowLine` date, amount, and payee or name from the source CSV when a row fails parse or field validation (extend `MonzoParseError` / `RowFromParseError` and import row-message construction; golden or Infrastructure assertion for a non-GBP or invalid-date row) per FR-008, US3/AC2, and T067 (partial)

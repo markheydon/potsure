@@ -30,7 +30,7 @@ public sealed class ImportAspirePlaywrightTests(PotsureAppHostFixture host)
             await page.GetByText("Import complete").WaitForAsync();
 
             string pageText = await page.InnerTextAsync("body");
-            Assert.Contains("New transactions", pageText, StringComparison.Ordinal);
+            Assert.Contains("Net new stored", pageText, StringComparison.Ordinal);
             Assert.Contains("8", pageText, StringComparison.Ordinal);
         }
     }
