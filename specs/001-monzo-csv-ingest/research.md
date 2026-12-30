@@ -1,10 +1,10 @@
 # Research: Monzo CSV ingest
 
-**Feature**: `001-monzo-csv-ingest` | **Date**: 2026-12-29
+**Feature**: `001-monzo-csv-ingest` | **Date**: 2026-12-30 (aligned with spec Session 2026-12-30)
 
 ## Monzo CSV column layout (v1)
 
-**Decision**: Accept exports whose header row includes at least `Date`, `Type`, `Name`, `Amount`, and `Currency` (ordinal case-sensitive match on header names). Map optional columns `Time`, `Transaction ID`, `Description`, `Money Out`, and `Money In` when present. Reject files missing any required header before row import.
+**Decision**: Accept exports whose header row includes at least `Date`, `Type`, `Name`, `Amount`, and `Currency` (ordinal case-sensitive match on header names). Map optional columns `Time`, `Transaction ID`, `Description`, `Money Out`, and `Money In` when present. Reject files missing any required header before row import; name missing headers in the per-file rejection message (FR-002).
 
 **Rationale**: Matches validated golden fixtures under `tests/Potsure.Statements.Tests/Fixtures/` and the existing `MonzoCsvParser` / `MonzoAccountValidator` implementation. Additional Monzo columns (Emoji, Category, Notes, and similar) are ignored rather than required.
 
@@ -29,21 +29,23 @@
 
 **Alternatives considered**: Mandatory first-import confirmation (rejected: contradicts spec). User override on conflict (rejected: FR-010).
 
-## Multi-file import session
+## Multi-file import (ephemeral run)
 
-**Decision**: Introduce an import **session** aggregate that owns ordered file jobs. Process files in the order the user selected in the UI. Each file gets its own `StatementUpload` record and per-file outcome. Layout failure or whole-file rejection on one file does not block others (FR-002, FR-009, FR-013).
+**Decision**: Treat a wizard run as a **one-shot import run** in memory only: ordered file jobs, per-file outcomes, and session roll-ups exist for the duration of `ImportSessionAsync` (or equivalent) and in the UI until the user leaves the flow. Process files in the order the user selected. Layout failure or whole-file rejection on one file does not block others (FR-002, FR-009, FR-013). Do **not** persist import-session records, batch file lists, count roll-ups, grouped summaries, or row-level outcome messages after the run completes (FR-012).
 
-**Rationale**: Spec requires independent per-file validation and batch-order de-duplication (FR-005). Current `ImportWizard` only retains the last selected file.
+**Rationale**: Spec Session 2026-12-30: durable artefacts are accepted `Transaction` rows and `MonzoAccountAssociation` only. Current `ImportWizard` must retain multi-file selection and show ephemeral outcome detail matching FR-007 and FR-008.
 
-**Alternatives considered**: Single merged upload entity (rejected: loses per-file rollback and reporting).
+**Alternatives considered**:
+
+- Persisted `StatementImportSession` / `StatementUpload` aggregates with outcome JSON for later replay (rejected: contradicts FR-012). Re-import history or resume (explicitly out of slice scope).
 
 ## Per-file transactional boundaries
 
-**Decision**: Commit each successfully completed file in one unit of work. On unexpected failure mid-file, roll back all transactions and upload metadata for that file only (`StatementUploadStatus.Failed` or `RolledBack`), and leave prior files in the same session committed (FR-013). Row-level validation failures are normal completion, not rollback triggers.
+**Decision**: Commit each successfully completed file in one unit of work. Track transaction IDs (or entity keys) accepted for the **current file** during the run so unexpected failure mid-file can delete only those inserts (FR-013). Row-level validation failures are normal completion, not rollback triggers. Completed sibling files in the same run remain committed.
 
-**Rationale**: Aligns with `UserStateExecutionStrategy` usage in `StatementImportService` and spec edge cases.
+**Rationale**: Aligns with `UserStateExecutionStrategy` usage in `StatementImportService` and spec edge cases without requiring durable upload metadata entities.
 
-**Alternatives considered**: Session-wide single transaction (rejected: one bad file would undo valid siblings).
+**Alternatives considered**: Session-wide single transaction (rejected: one bad file would undo valid siblings). Persisting upload rows solely for rollback audit (rejected: FR-012).
 
 ## De-duplication rules
 
@@ -51,8 +53,8 @@
 
 1. Primary key: Monzo `Transaction ID` when non-empty (trimmed, ordinal).
 2. Within one file, duplicate IDs: keep first row in file order; skip later rows with stated duplicate reason (FR-005).
-3. Across files in a session, process in user order; earlier stored or in-batch row wins.
-4. Fallback when ID absent: match stored rows on `TransactionDate`, `Amount`, and normalised payee (`Name` field per spec; use `Description` only when spec allows payee **or** name - implement match on `Name` with optional normalisation consistent with existing `DescriptionNormalizer` rules applied to `Name`).
+3. Across files in a run, process in user order; earlier stored or in-run row wins; duplicate row message under the later file names the earlier **file name** in that run when applicable.
+4. Fallback when ID absent: match stored rows on `TransactionDate`, `Amount`, and normalised payee (`Name` field per spec).
 5. Exactly one stored candidate: skip as duplicate. Zero candidates: import. Multiple candidates: import as new, emit **ambiguity warning** (not failed row, not duplicate count).
 
 **Rationale**: FR-005 and clarifications; ambiguity must not auto-merge.
@@ -64,32 +66,32 @@
 **Decision**:
 
 - Maximum file size: **10 MiB** (aligned with `UserInputSanitizer.MaxUploadBytes`).
-- Maximum data rows per file: **50 000** (excluding header). Enforce after layout validation and before row import; reject entire file with zero rows stored and a plain-language message citing both limits (FR-009).
+- Maximum data rows per file: **50 000** (excluding header). Enforce after layout validation and before row import; reject entire file with zero rows stored and a plain-language message citing the breached limit(s) (FR-009).
 
-**Rationale**: 10 MiB already enforced at the web boundary; row cap bounds memory and import latency for multi-year uploads while staying above typical monthly exports (SC-005: under 500 rows).
+**Rationale**: Fixed caps from spec Session 2026-12-30; bounds memory and import latency while staying above typical monthly exports (SC-005: under 500 rows).
 
 **Alternatives considered**: Partial import up to cap (rejected by spec). 100k rows (rejected: weaker guardrail for v1 document store).
 
-## Raw CSV retention
+## Raw CSV and import metadata retention
 
-**Decision**: Do not persist raw file bytes after parse. Persist normalised `Transaction` rows, `StatementUpload` / session metadata, and serialised skip or error reasons only (FR-012). Ephemeral temp files during parse are allowed and must be deleted in `finally` blocks.
+**Decision**: Do not persist raw file bytes after parse. Do not persist import-session records, per-upload batch metadata, count roll-ups, grouped summaries, or per-row outcome messages after the run ends (FR-012). Ephemeral temp files during parse are allowed and must be deleted in `finally` blocks. Return full outcome DTOs to the web host for display only; hold in component or scoped memory until navigation away.
 
-**Rationale**: Constitution privacy mandate and FR-012.
+**Rationale**: Constitution privacy mandate and clarified FR-012 (supersedes earlier plan wording on "import session metadata").
 
-**Alternatives considered**: Encrypted blob archive of originals (deferred: out of scope).
+**Alternatives considered**: Encrypted blob archive of originals (deferred). Persisting `SkippedReasonsJson` on uploads for export/history (rejected: FR-012).
 
-## Import outcome surfacing
+## Import outcome surfacing (UI contract)
 
-**Decision**: Session summary exposes totals: accepted (including ambiguity warnings), skipped duplicates, failed rows, and per-file status lines. Duplicate and failure reasons must be user-visible strings (constitution: no silent drops). Transfer/pot-movement classification may continue to store rows but is **out of scope** for this slice's acceptance criteria unless product later narrows FR-003; report `TransferExcludedCount` only if existing behaviour is kept for budgeting, documented as non-FR in tasks.
+**Decision**: Session header shows **four** totals: rows processed (data rows across all files), net new transactions stored this run, duplicates skipped, and failed rows (FR-007). Per-file sections repeat the same four metrics scoped to that file; roll-ups must reconcile. Row-level messages (duplicates, failures, ambiguity) and file-level rejections appear **only** under the relevant file; session-wide `Messages` are for whole-run outcomes only. Within a file, collapse rows sharing the same stated reason into summary lines with counts; expansion shows each row with 1-based data row number, date, amount, and payee/name (FR-008). Groups split when stated detail differs (for example duplicate skips naming different earlier files). No live progress bar for v1; completion shows the outcome summary (spec edge case).
 
-**Rationale**: FR-007, FR-008; existing `StatementImportSummary` is a starting point but lacks session scope and ambiguity warnings.
+**Rationale**: FR-007, FR-008, Session 2026-12-30; existing `StatementImportSummary` is insufficient without session scope, four-metric header, grouping, and ephemeral lifecycle.
 
-**Alternatives considered**: Dropping internal transfer rows entirely (would change downstream budgeting; not specified in E2-R1 spec).
+**Alternatives considered**: Flat per-row list only (rejected: spec requires grouped default). Persisted outcome for revisit (rejected: FR-012).
 
 ## Testing approach
 
-**Decision**: Extend golden-file tests in `Potsure.Statements.Tests` for layout, GBP enforcement, in-file ID duplicates, and fallback keys. Add Infrastructure tests for multi-file session order, rollback on simulated failure, and account-association rules. Add Playwright (C#) E2E for the `/import` first-time upload journey and a 30-second ceiling check for typical fixtures (constitution II; see `tasks.md` T044–T045).
+**Decision**: Extend golden-file tests in `Potsure.Statements.Tests` for layout (named missing headers), GBP enforcement, in-file ID duplicates, and fallback keys. Add Infrastructure tests for multi-file run order, rollback on simulated failure, account-association rules, and **in-memory** outcome invariants (no reliance on reloaded upload/session entities for FR-007/FR-012). Add Playwright (C#) E2E for the `/import` first-time upload journey, grouped outcome interaction where feasible, and a 30-second ceiling check for typical fixtures (constitution II; see `tasks.md` T044–T045).
 
-**Rationale**: Constitution mandates golden parsing tests and key journeys.
+**Rationale**: Constitution mandates golden parsing tests and key journeys; persistence tests must align with FR-012.
 
-**Alternatives considered**: Snapshot-only tests (rejected by constitution).
+**Alternatives considered**: Asserting `SkippedReasonsJson` after reload (superseded: outcome is ephemeral; assert on `StatementImportSessionResult` returned from import API).

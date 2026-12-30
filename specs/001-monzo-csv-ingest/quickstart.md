@@ -1,6 +1,6 @@
 # Quickstart: Validate Monzo CSV ingest
 
-**Feature**: `001-monzo-csv-ingest` | **Date**: 2026-12-29
+**Feature**: `001-monzo-csv-ingest` | **Date**: 2026-12-30
 
 Runnable checks to confirm ingest behaviour end-to-end. Implementation details live in `tasks.md` after `/speckit-tasks`.
 
@@ -21,36 +21,40 @@ dotnet test tests/Potsure.Statements.Tests/Potsure.Statements.Tests.csproj -c Re
 
 ## 2. Import pipeline (Infrastructure)
 
-Verifies de-duplication, persistence, and overlapping imports using in-memory user state.
+Verifies de-duplication, persistence, multi-file ordering, and **returned** outcome DTOs (not reload of import-session entities per FR-012).
 
 ```bash
 dotnet test tests/Potsure.Infrastructure.Tests/Potsure.Infrastructure.Tests.csproj -c Release --filter "FullyQualifiedName~Import"
 ```
 
-**Expected**: Tests such as `OverlappingImportsThroughStatementImportService_DedupeAndPreserveManualOverride` pass. After slice completion, additional tests should cover multi-file session order and per-file rollback.
+**Expected**: Tests such as `OverlappingImportsThroughStatementImportService_DedupeAndPreserveManualOverride` pass. Session tests assert on `StatementImportSessionResult` invariants and stored **transaction** counts; they MUST NOT require persisted outcome JSON after import completes.
 
 ## 3. Interactive upload (AppHost)
 
 1. Start the distributed app from `src/Potsure.AppHost` (Aspire dashboard).
 2. Open the web resource URL and navigate to **Import** (`/import`).
 3. Upload `tests/Potsure.Statements.Tests/Fixtures/monzo-golden-valid.csv`.
-4. Confirm the outcome summary shows an accepted transaction count matching data rows in the fixture (see file; header excluded).
+4. Confirm the outcome header shows rows processed, net new stored, duplicates skipped, and failed rows (four metrics).
 5. Upload the same file again.
 
 **Expected**: Second upload reports duplicates skipped, stored transaction count unchanged.
+
+6. Navigate away from Import and return.
+
+**Expected**: Prior run outcome is not shown; ledger transactions remain (FR-012).
 
 ## 4. Negative layout
 
 Upload `tests/Potsure.Statements.Tests/Fixtures/not-monzo-layout.csv` via `/import`.
 
-**Expected**: Zero transactions stored; plain-language rejection (unsupported layout).
+**Expected**: Zero transactions stored; per-file message names missing required Monzo headers where applicable.
 
-## 5. Multi-file session (post-implementation)
+## 5. Multi-file run
 
 1. Select two fixtures in order: `monzo-golden-valid.csv` then `monzo-golden-dedupe-fallback.csv`.
 2. Complete import.
 
-**Expected**: Combined history visible; per-file counts in session summary; order respected for duplicates shared across files.
+**Expected**: Session totals reconcile with per-file sections; combined history in ledger; duplicate groups expandable with row number, date, amount, and payee/name on expanded lines.
 
 ## 6. Playwright import journey (constitution II)
 
@@ -74,7 +78,7 @@ Opt out locally when Docker or browsers are unavailable: `POTSURE_SKIP_PLAYWRIGH
 
 | ID | Check |
 |----|--------|
-| SC-001 | Every valid row accounted for in accepted, duplicate, or failed lists |
+| SC-001 | Every valid row accounted for in accepted, duplicate, or failed groups |
 | SC-002 | Re-upload overlapping IDs: single stored copy |
 | SC-003 | Non-Monzo fixture: zero rows stored |
 | SC-005 | Single-month file completes in under 30 seconds on developer hardware |
@@ -82,5 +86,5 @@ Opt out locally when Docker or browsers are unavailable: `POTSURE_SKIP_PLAYWRIGH
 ## References
 
 - [spec.md](./spec.md) - functional requirements
-- [data-model.md](./data-model.md) - entities
+- [data-model.md](./data-model.md) - durable vs ephemeral model
 - [contracts/statement-import-outcome.md](./contracts/statement-import-outcome.md) - outcome shape
