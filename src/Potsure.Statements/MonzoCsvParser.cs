@@ -64,14 +64,14 @@ public static class MonzoCsvParser
                 string currency = csv.GetString(MapHeader(columnMap, "Currency"));
                 if (!string.Equals(currency, "GBP", StringComparison.Ordinal))
                 {
-                    errors.Add(new MonzoParseError(rowNumber, "Non-GBP currency"));
+                    errors.Add(new MonzoParseError(rowNumber, "Currency must be GBP."));
                     continue;
                 }
 
                 string dateText = csv.GetString(MapHeader(columnMap, "Date"));
                 if (!DateOnly.TryParseExact(dateText, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
                 {
-                    errors.Add(new MonzoParseError(rowNumber, "Invalid date"));
+                    errors.Add(new MonzoParseError(rowNumber, "Date is invalid or not in dd/MM/yyyy format."));
                     continue;
                 }
 
@@ -85,9 +85,32 @@ public static class MonzoCsvParser
                     }
                 }
 
-                decimal amount = decimal.Parse(csv.GetString(MapHeader(columnMap, "Amount")), CultureInfo.InvariantCulture);
-                decimal? moneyOut = TryGetOptionalDecimal(csv, MapHeader(columnMap, "Money Out"));
-                decimal? moneyIn = TryGetOptionalDecimal(csv, MapHeader(columnMap, "Money In"));
+                string amountText = csv.GetString(MapHeader(columnMap, "Amount"));
+                if (!decimal.TryParse(amountText, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal amount))
+                {
+                    errors.Add(new MonzoParseError(rowNumber, "Amount is invalid."));
+                    continue;
+                }
+
+                if (!TryGetOptionalDecimal(
+                        csv,
+                        MapHeader(columnMap, "Money Out"),
+                        rowNumber,
+                        errors,
+                        out decimal? moneyOut))
+                {
+                    continue;
+                }
+
+                if (!TryGetOptionalDecimal(
+                        csv,
+                        MapHeader(columnMap, "Money In"),
+                        rowNumber,
+                        errors,
+                        out decimal? moneyIn))
+                {
+                    continue;
+                }
 
                 string? transactionId = null;
                 if (csv.TryGetFieldIndex(MapHeader(columnMap, "Transaction ID"), out int transactionIdIndex) && !csv.IsEmpty(transactionIdIndex))
@@ -114,26 +137,46 @@ public static class MonzoCsvParser
                     moneyIn,
                     rowNumber));
             }
-            catch (Exception ex) when (ex is FormatException or InvalidOperationException or KeyNotFoundException)
+            catch (KeyNotFoundException)
             {
-                errors.Add(new MonzoParseError(rowNumber, "Invalid row"));
+                errors.Add(new MonzoParseError(rowNumber, "A required column could not be read."));
+            }
+            catch (InvalidOperationException)
+            {
+                errors.Add(new MonzoParseError(rowNumber, "Type or Name could not be read."));
             }
         }
 
         return new MonzoParseResult(rows, errors, totalDataLineCount);
     }
 
-    private static decimal? TryGetOptionalDecimal(CsvReader csv, string header)
+    private static bool TryGetOptionalDecimal(
+        CsvReader csv,
+        string header,
+        int rowNumber,
+        List<MonzoParseError> errors,
+        out decimal? value)
     {
+        value = null;
         if (!csv.TryGetFieldIndex(header, out int index) || csv.IsEmpty(index))
         {
-            return null;
+            return true;
         }
 
-        string value = csv.GetString(index);
-        return string.IsNullOrWhiteSpace(value)
-            ? null
-            : decimal.Parse(value, CultureInfo.InvariantCulture);
+        string fieldValue = csv.GetString(index);
+        if (string.IsNullOrWhiteSpace(fieldValue))
+        {
+            return true;
+        }
+
+        if (!decimal.TryParse(fieldValue, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsed))
+        {
+            errors.Add(new MonzoParseError(rowNumber, $"{header} is invalid."));
+            return false;
+        }
+
+        value = parsed;
+        return true;
     }
 
     public static IReadOnlyList<string> StandardHeaders() => RequiredHeaders;

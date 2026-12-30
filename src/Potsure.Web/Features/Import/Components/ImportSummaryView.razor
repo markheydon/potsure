@@ -8,37 +8,21 @@
         <PotsureStatTile Label="Ambiguity warnings" Value="@Session.AmbiguityWarningCount.ToString()" Icon="triangle-alert" />
     </div>
 
-    @if (Session.Files.Count > 1)
+    @foreach (FileImportResult file in Session.Files)
     {
-        <PotsureSection Title="Files in this session" Description="Each file was processed in the order you selected.">
-            <BbItemGroup>
-                @foreach (FileImportResult file in Session.Files)
-                {
-                    <BbItem>
-                        <BbItemTitle>@file.FileName</BbItemTitle>
-                        <BbItemDescription>
-                            @DescribeFileOutcome(file)
-                        </BbItemDescription>
-                    </BbItem>
-                }
-            </BbItemGroup>
-        </PotsureSection>
-    }
-
-    @{
-        IReadOnlyList<RowMessage> displayMessages = CollectDisplayMessages();
-    }
-    @if (displayMessages.Count > 0)
-    {
-        <PotsureSection Title="Row and file messages" Description="These rows or files need your attention.">
-            <BbItemGroup>
-                @foreach (RowMessage message in displayMessages)
-                {
-                    <BbItem>
-                        <BbItemTitle>@FormatRowMessage(message)</BbItemTitle>
-                    </BbItem>
-                }
-            </BbItemGroup>
+        IReadOnlyList<RowMessage> fileMessages = CollectFileDisplayMessages(file);
+        <PotsureSection Title="@file.FileName" Description="@DescribeFileOutcome(file)">
+            @if (fileMessages.Count > 0)
+            {
+                <BbItemGroup>
+                    @foreach (RowMessage message in fileMessages)
+                    {
+                        <BbItem>
+                            <BbItemTitle>@FormatRowMessage(message)</BbItemTitle>
+                        </BbItem>
+                    }
+                </BbItemGroup>
+            }
         </PotsureSection>
     }
 
@@ -122,8 +106,19 @@
         }
     }
 
-    private static string DescribeFileOutcome(FileImportResult file) =>
-        file.Status switch
+    private static string DescribeFileOutcome(FileImportResult file)
+    {
+        if (file.Status is FileImportStatus.RejectedLayout or FileImportStatus.RejectedLimits
+            or FileImportStatus.RejectedAccount or FileImportStatus.RolledBack or FileImportStatus.Failed)
+        {
+            RowMessage? fileLevel = file.RowMessages.FirstOrDefault(m => m.RowNumber == 0);
+            if (fileLevel is not null)
+            {
+                return fileLevel.Reason;
+            }
+        }
+
+        return file.Status switch
         {
             FileImportStatus.Completed =>
                 $"{file.AcceptedCount} accepted, {file.DuplicateCount} duplicates, {file.FailedRowCount} failed rows.",
@@ -133,18 +128,17 @@
             FileImportStatus.RolledBack => "Failed: no transactions were kept from this file.",
             _ => $"{file.Status}: no transactions imported.",
         };
+    }
 
-    private IReadOnlyList<RowMessage> CollectDisplayMessages()
+    private static IReadOnlyList<RowMessage> CollectFileDisplayMessages(FileImportResult file)
     {
         List<RowMessage> messages = [];
-        foreach (FileImportResult file in Session.Files)
+        foreach (RowMessage row in file.RowMessages)
         {
-            foreach (RowMessage row in file.RowMessages)
+            if (row.Kind is RowImportKind.Failed or RowImportKind.Duplicate or RowImportKind.AcceptedWithAmbiguity
+                && (row.RowNumber > 0 || file.Status == FileImportStatus.Completed))
             {
-                if (row.Kind is RowImportKind.Failed or RowImportKind.Duplicate or RowImportKind.AcceptedWithAmbiguity)
-                {
-                    messages.Add(row);
-                }
+                messages.Add(row);
             }
         }
 

@@ -220,3 +220,31 @@ Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Impo
 **Purpose**: Close gaps found by `/speckit-converge` (2026-12-29, second pass).
 
 - [X] T050 Enforce v1 per-file data-row cap on total CSV data lines (header excluded), not only successfully parsed GBP rows; whole-file `RejectedLimits` with zero transactions stored when count exceeds `MonzoImportLimits.MaxDataRowsPerFile` per FR-009, `research.md`, and `contracts/monzo-csv-layout.md` (`src/Potsure.Statements/MonzoCsvParser.cs`, `MonzoImportValidator.cs`, `StatementImportService` pre-import check) (partial)
+
+## Phase 9: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-30): layout rejection messaging, session duplicate attribution, and import outcome UI grouping per spec clarifications.
+
+- [X] T051 Name missing required Monzo headers in whole-file layout rejection messages using `MonzoColumnMappingPreview.MissingRequiredHeaders` in `StatementImportService`, `ImportWizard` preview errors, and `ImportSummaryView` layout descriptions per FR-002, US3/AC1, and `contracts/monzo-csv-layout.md` (partial)
+- [X] T052 Track the first-accepting file name per dedupe key during `ImportSessionAsync` and include that file name in cross-file duplicate `RowMessage` reasons (not generic "earlier file or upload") per FR-005 and US1/AC2 (partial)
+- [X] T053 Restructure `ImportSummaryView` so session roll-up totals stay at the top and each file has its own section listing that file's file-level and row-level messages (with file name), not a single undifferentiated list per FR-007 and Session 2026-12-30 clarifications (partial)
+- [X] T054 Keep per-file account rejection explanations only on the rejected file's `RowMessages`; do not add the same text to `StatementImportSessionResult.Messages` per FR-007 (contradicts)
+- [X] T055 Name the Monzo column or logical field in row parse/validation failure text (for example `Currency`, `Date`, `Amount`) in `MonzoCsvParser` and related validation paths per FR-008 and FR-011 (partial)
+- [X] T056 Extend `StatementImportSessionTests` (or golden layout tests) to assert `RejectedLayout` outcomes name missing required headers for `not-monzo-layout.csv` per FR-002 (missing)
+
+## Phase 10: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-30, post Phase 9).
+
+- [X] T057 Replace the generic `MonzoCsvParser` catch-all parse message with field-specific reasons (for example invalid `Amount`, `Type`, or `Name`) so each failed row names the column or logical field per FR-008 and US3/AC2 (partial)
+- [X] T058 Add actionable UK English guidance when a file completes with zero accepted rows (header-only, empty data, or all rows failed), for example prompting the user to fix the export or download again from Monzo, per US3/AC3 and spec edge cases (partial)
+- [X] T059 Persist per-file outcome messages needed for FR-012: include cross-file duplicate and ambiguity `RowMessage` text in `StatementUpload.SkippedReasonsJson` (or equivalent), persist file-level rejection reasons when `FailAsync` runs for layout/limit/account failures, and serialize session-level messages (including post-import attribution warnings) into `StatementImportSession.OutcomeSummaryJson` after all session processing finishes (partial)
+
+## Phase 11: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-30, post Phase 10).
+
+- [X] T060 Persist in-file duplicate skip reasons in `StatementUpload.SkippedReasonsJson` with the same `Row {n}:` prefix used for other row outcomes (use `FormatSkippedReason` for `WithinFileDuplicateSkip` entries) per FR-012 (`StatementImportService.ProcessFileInSessionAsync`, line ~387) (partial)
+- [X] T061 Add golden `MonzoCsvParser` tests asserting field-named failure reasons for invalid `Amount` and invalid `Date` rows per FR-008 and T057 (`tests/Potsure.Statements.Tests/MonzoCsvParserTests.cs`) (missing)
+- [X] T062 Extend `StatementImportSessionTests` to reload `StatementUpload` entities after import and assert `SkippedReasonsJson` contains cross-file duplicate text, ambiguity warning text, and `MonzoImportUserMessages.NoTransactionRowsInFile` when applicable per FR-012 and T059 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (partial)
+- [X] T063 Assert rolled-back upload `SkippedReasonsJson` includes the file failure reason in `SimulatedMidFileFailure_RollsBackFailedFile_KeepsPriorFileInSession` per FR-013 and T046 (`tests/Potsure.Infrastructure.Tests/StatementImportSessionTests.cs`) (partial)

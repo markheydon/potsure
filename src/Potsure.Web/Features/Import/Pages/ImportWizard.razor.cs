@@ -75,7 +75,8 @@ public partial class ImportWizard
 
             if (!_preview.ColumnMapping.LayoutSupported)
             {
-                _errorMessage = "This file does not match a supported Monzo export layout.";
+                _errorMessage = MonzoLayoutMessages.UnsupportedLayoutMessage(
+                    _preview.ColumnMapping.MissingRequiredHeaders);
                 _awaitingMappingConfirmation = false;
                 return;
             }

@@ -30,7 +30,7 @@ public static class MonzoImportValidator
             MonzoCsvRow row = rows[index];
             if (!string.Equals(row.Currency, "GBP", StringComparison.Ordinal))
             {
-                errors.Add(new MonzoImportValidationError(index, "Non-GBP currency"));
+                errors.Add(new MonzoImportValidationError(index, "Currency must be GBP."));
             }
         }
 

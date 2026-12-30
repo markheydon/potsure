@@ -133,6 +133,7 @@ public sealed class StatementImportService(
         StatementImportSessionEntity session = await sessionRepository.CreateAsync(cancellationToken);
 
         HashSet<TransactionDedupeKey> sessionKeys = await LoadExistingDedupeKeysAsync(cancellationToken);
+        Dictionary<TransactionDedupeKey, string> sessionKeySourceFiles = new();
         List<FileImportResult> fileResults = [];
         List<string> sessionMessages = [];
         string? postImportWarning = null;
@@ -146,33 +147,16 @@ public sealed class StatementImportService(
                 fileRequest,
                 columnMap,
                 sessionKeys,
+                sessionKeySourceFiles,
                 association,
                 cancellationToken);
             fileResults.Add(fileResult);
-            if (fileResult.Status is FileImportStatus.RejectedAccount)
-            {
-                string accountMessage = fileResult.RowMessages.Count > 0
-                    ? fileResult.RowMessages[0].Reason
-                    : "This file appears to be from a different Monzo account.";
-                sessionMessages.Add(accountMessage);
-            }
         }
 
         int accepted = fileResults.Sum(f => f.AcceptedCount);
         int duplicate = fileResults.Sum(f => f.DuplicateCount);
         int failedRows = fileResults.Sum(f => f.FailedRowCount);
         int ambiguity = fileResults.Sum(f => f.AmbiguityWarningCount);
-
-        string summaryJson = JsonSerializer.Serialize(sessionMessages);
-        await sessionRepository.CompleteAsync(
-            session.Id,
-            accepted,
-            duplicate,
-            failedRows,
-            ambiguity,
-            summaryJson,
-            persistChanges: true,
-            cancellationToken);
 
         if (accepted > 0)
         {
@@ -194,6 +178,17 @@ public sealed class StatementImportService(
                 sessionMessages.Add(postImportWarning);
             }
         }
+
+        string summaryJson = JsonSerializer.Serialize(sessionMessages);
+        await sessionRepository.CompleteAsync(
+            session.Id,
+            accepted,
+            duplicate,
+            failedRows,
+            ambiguity,
+            summaryJson,
+            persistChanges: true,
+            cancellationToken);
 
         return new StatementImportSessionResult(
             session.Id,
@@ -267,6 +262,7 @@ public sealed class StatementImportService(
         ImportSessionFileRequest fileRequest,
         IReadOnlyDictionary<string, string>? columnMap,
         HashSet<TransactionDedupeKey> sessionKeys,
+        Dictionary<TransactionDedupeKey, string> sessionKeySourceFiles,
         MonzoAccountAssociationEntity? association,
         CancellationToken cancellationToken)
     {
@@ -296,8 +292,13 @@ public sealed class StatementImportService(
 
             if (!MonzoAccountValidator.IsMonzoLayout(layout.FileHeaders))
             {
-                await uploadRepository.FailAsync(upload.Id, cancellationToken);
-                rowMessages.Add(new RowMessage(0, RowImportKind.Failed, "This file does not match a supported Monzo export layout."));
+                string layoutReason = MonzoLayoutMessages.UnsupportedLayoutMessage(layout.MissingRequiredHeaders);
+                rowMessages.Add(new RowMessage(0, RowImportKind.Failed, layoutReason));
+                await uploadRepository.FailAsync(
+                    upload.Id,
+                    SkippedReasonsFromRowMessages(rowMessages),
+                    cancellationToken,
+                    StatementUploadStatus.Failed);
                 return RejectedFile(upload, FileImportStatus.RejectedLayout, rowMessages);
             }
 
@@ -307,16 +308,22 @@ public sealed class StatementImportService(
             if (parseResult.Rows.Count == 0 && parseResult.Errors.Count > 0
                 && parseResult.Errors.Any(e => string.Equals(e.Reason, "Empty file", StringComparison.Ordinal)))
             {
-                await uploadRepository.FailAsync(upload.Id, cancellationToken);
                 rowMessages.Add(new RowMessage(0, RowImportKind.Failed, "The file is empty."));
+                await uploadRepository.FailAsync(
+                    upload.Id,
+                    SkippedReasonsFromRowMessages(rowMessages),
+                    cancellationToken);
                 return RejectedFile(upload, FileImportStatus.Failed, rowMessages);
             }
 
             string? limitMessage = MonzoImportValidator.ValidateDataRowCount(parseResult.TotalDataLineCount);
             if (limitMessage is not null)
             {
-                await uploadRepository.FailAsync(upload.Id, cancellationToken);
                 rowMessages.Add(new RowMessage(0, RowImportKind.Failed, limitMessage));
+                await uploadRepository.FailAsync(
+                    upload.Id,
+                    SkippedReasonsFromRowMessages(rowMessages),
+                    cancellationToken);
                 return RejectedFile(upload, FileImportStatus.RejectedLimits, rowMessages);
             }
 
@@ -337,22 +344,29 @@ public sealed class StatementImportService(
 
             if (accountResult.Outcome == MonzoAccountValidationOutcome.DifferentAccountRejected)
             {
-                await uploadRepository.FailAsync(upload.Id, cancellationToken);
                 string reason = accountResult.Detail ?? "Different Monzo account.";
                 rowMessages.Add(new RowMessage(0, RowImportKind.Failed, reason));
                 skippedReasons.Add(reason);
+                await uploadRepository.FailAsync(
+                    upload.Id,
+                    SkippedReasonsFromRowMessages(rowMessages),
+                    cancellationToken);
                 return RejectedFile(upload, FileImportStatus.RejectedAccount, rowMessages);
             }
 
             if (parseResult.Rows.Count == 0)
             {
+                rowMessages.Add(new RowMessage(
+                    0,
+                    RowImportKind.Failed,
+                    MonzoImportUserMessages.NoTransactionRowsInFile));
+                skippedReasons.Add(MonzoImportUserMessages.NoTransactionRowsInFile);
                 await uploadRepository.CompleteAsync(
                     upload.Id,
                     new ImportStatistics(0, parseResult.Errors.Count, 0, 0),
                     skippedReasons,
                     persistChanges: true,
                     cancellationToken);
-                rowMessages.Add(new RowMessage(0, RowImportKind.Failed, "No transaction rows were found in this file."));
                 return new FileImportResult(
                     upload.Id,
                     upload.FileName,
@@ -370,7 +384,7 @@ public sealed class StatementImportService(
             foreach (WithinFileDuplicateSkip skip in withinFile.SkippedDuplicates)
             {
                 rowMessages.Add(new RowMessage(skip.Row.SourceRowNumber, RowImportKind.Duplicate, skip.Reason));
-                skippedReasons.Add(skip.Reason);
+                skippedReasons.Add(FormatSkippedReason(skip.Row.SourceRowNumber, skip.Reason));
             }
 
             List<TransactionEntity> entities = [];
@@ -384,12 +398,18 @@ public sealed class StatementImportService(
                 if (!sessionKeys.Add(key))
                 {
                     crossFileDuplicateCount++;
+                    string duplicateReason = sessionKeySourceFiles.TryGetValue(key, out string? earlierFile)
+                        ? $"Already imported from {earlierFile} in this session."
+                        : "Already imported from a previous upload.";
                     rowMessages.Add(new RowMessage(
                         row.SourceRowNumber,
                         RowImportKind.Duplicate,
-                        "Already imported from an earlier file or upload."));
+                        duplicateReason));
+                    skippedReasons.Add(FormatSkippedReason(row.SourceRowNumber, duplicateReason));
                     continue;
                 }
+
+                sessionKeySourceFiles[key] = fileRequest.FileName;
 
                 if (string.IsNullOrWhiteSpace(row.MonzoTransactionId))
                 {
@@ -402,10 +422,13 @@ public sealed class StatementImportService(
                     if (candidates > 1)
                     {
                         ambiguityCount++;
+                        const string ambiguityReason =
+                            "Multiple existing transactions match this date, amount, and payee. Imported as a new transaction.";
                         rowMessages.Add(new RowMessage(
                             row.SourceRowNumber,
                             RowImportKind.AcceptedWithAmbiguity,
-                            "Multiple existing transactions match this date, amount, and payee. Imported as a new transaction."));
+                            ambiguityReason));
+                        skippedReasons.Add(FormatSkippedReason(row.SourceRowNumber, ambiguityReason));
                     }
                 }
 
@@ -504,8 +527,11 @@ public sealed class StatementImportService(
                     await dbContext.ReloadFromStoreAsync(cancellationToken);
                 }
 
-                await RollBackFailedFileAsync(upload, cancellationToken);
                 rowMessages.Add(new RowMessage(0, RowImportKind.Failed, "Import failed before completing. No transactions were kept from this file."));
+                await RollBackFailedFileAsync(
+                    upload,
+                    SkippedReasonsFromRowMessages(rowMessages),
+                    cancellationToken);
                 return new FileImportResult(
                     upload.Id,
                     upload.FileName,
@@ -528,7 +554,10 @@ public sealed class StatementImportService(
         }
     }
 
-    private async Task RollBackFailedFileAsync(StatementUploadEntity upload, CancellationToken cancellationToken)
+    private async Task RollBackFailedFileAsync(
+        StatementUploadEntity upload,
+        IReadOnlyList<string> skippedReasons,
+        CancellationToken cancellationToken)
     {
         List<TransactionEntity> batchTransactions = await dbContext.Transactions
             .Where(t => t.UploadBatchId == upload.Id)
@@ -540,6 +569,7 @@ public sealed class StatementImportService(
 
         await uploadRepository.FailAsync(
             upload.Id,
+            skippedReasons,
             cancellationToken,
             StatementUploadStatus.RolledBack);
     }
@@ -618,6 +648,12 @@ public sealed class StatementImportService(
             throw new InvalidOperationException("Simulated mid-file import failure for automated tests.");
         }
     }
+
+    private static List<string> SkippedReasonsFromRowMessages(IEnumerable<RowMessage> messages) =>
+        messages.Select(m => FormatSkippedReason(m.RowNumber, m.Reason)).ToList();
+
+    private static string FormatSkippedReason(int rowNumber, string reason) =>
+        rowNumber > 0 ? $"Row {rowNumber}: {reason}" : reason;
 
     private static Dictionary<string, string> BuildDefaultColumnMap(MonzoColumnMappingPreview layout)
     {

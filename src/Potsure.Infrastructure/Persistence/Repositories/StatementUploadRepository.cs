@@ -77,12 +77,24 @@ public sealed class StatementUploadRepository(
     public async Task FailAsync(
         Guid uploadId,
         CancellationToken cancellationToken,
+        StatementUploadStatus status = StatementUploadStatus.Failed) =>
+        await FailAsync(uploadId, skippedReasons: null, cancellationToken, status);
+
+    public async Task FailAsync(
+        Guid uploadId,
+        IReadOnlyList<string>? skippedReasons,
+        CancellationToken cancellationToken,
         StatementUploadStatus status = StatementUploadStatus.Failed)
     {
         StatementUploadEntity upload = await dbContext.StatementUploads
             .SingleAsync(u => u.Id == uploadId, cancellationToken);
         EntityOwnershipValidator.EnsureOwnedBy(upload.OwnerKey, ownerAccessor.OwnerKey);
         upload.Status = status;
+        if (skippedReasons is { Count: > 0 })
+        {
+            upload.SkippedReasonsJson = JsonSerializer.Serialize(skippedReasons);
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
