@@ -12,7 +12,7 @@ Read before non-trivial changes:
 - `SCOPE.md`
 - `ROADMAP.md` - programme epics and slice order
 - `CONVENTIONS.md`
-- `.specify/memory/constitution.md` - non-negotiable mandates once regenerated; constitution regeneration is pending and owned by the repository owner
+- `.specify/memory/constitution.md` - non-negotiable engineering mandates (v1.0.0; amend via `/speckit-constitution` when gates change)
 - Active feature under `specs/` (see `.specify/feature.json` when a numbered slice is in progress)
 - `adr/` - accepted decisions, once recorded
 
@@ -29,7 +29,7 @@ UK English in documentation, comments, and user-facing text. Do not use the em d
 
 ## Aspire & dependencies
 
-After the constitution is regenerated, its mandates apply to all agents. Until then, follow [docs/product-specification.md](docs/product-specification.md) for product intent and [CONVENTIONS.md](CONVENTIONS.md) for coding rules. Operational expectations:
+Follow the constitution for engineering gates; follow [docs/product-specification.md](docs/product-specification.md) for product intent and [CONVENTIONS.md](CONVENTIONS.md) for coding rules. Operational expectations:
 
 ### Aspire AppHost resources
 
@@ -72,7 +72,9 @@ dotnet test Potsure.slnx -c Release
 
 Workflow commands: `.cursor/commands/` (e.g. `do-implement.md`). Skills: `.cursor/skills/speckit-*`. Do not edit `.specify/` or Spec Kit skill sources unless the user explicitly asks.
 
-Typical flow: regenerate the constitution with `/speckit-constitution` → pick the next slice from [ROADMAP.md](ROADMAP.md) → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → implement (optional analyze/converge steps). Do not start `/speckit-specify` until the constitution has been regenerated.
+Typical feature flow: pick the next slice from [ROADMAP.md](ROADMAP.md) → `/speckit-specify` → `/speckit-plan` → `/speckit-tasks` → implement (optional analyze/converge steps). Amend the constitution with `/speckit-constitution` when non-negotiable mandates change.
+
+Bug triage (optional): installed extension under `.specify/extensions/bug/` drives assess → fix → test via `.cursor/skills/speckit-bug-*`, writing reports under `.specify/bugs/<slug>/`.
 
 ## Skills
 

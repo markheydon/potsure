@@ -6,7 +6,7 @@
 
 Potsure is a lazy-friendly budgeting app that turns bank statements into a working 50/30/20 pot plan.
 
-How to read this document: Sections 1-8 explain the problem, proposed solution, intended users, benefits and key decisions. Sections 9-12 contain the detailed requirements, data model and security controls. Appendix A is the original intended constitution seed, kept as input for later constitution regeneration. Appendix B records product outcomes that add acceptance detail. Durable engineering constraints from the original plan and standards appendices are summarised at the end; Azure SKUs, AppHost APIs and SQL topology are omitted and will be re-planned after the constitution is regenerated.
+How to read this document: Sections 1-8 explain the problem, proposed solution, intended users, benefits and key decisions. Sections 9-12 contain the detailed requirements, data model and security controls. Appendix A is the historical constitution seed (superseded for engineering gates by [.specify/memory/constitution.md](../.specify/memory/constitution.md) v1.0.0). Appendix B records product outcomes that add acceptance detail. Durable engineering constraints from the original plan and standards appendices are summarised at the end; Azure SKUs, AppHost APIs and SQL topology are omitted and are chosen per slice in `/speckit-plan` (see [docs/deployment-storage.md](deployment-storage.md) for current application persistence).
 
 ---
 
@@ -301,7 +301,7 @@ Because a public, hosted instance is explicitly in scope, security of stored fin
 
 ## Appendix A - Intended constitution seed
 
-This appendix is the original Spec Kit `/constitution` prompt. It is **input for later constitution regeneration**. It is not itself the current constitution. The previous constitution was removed during the planning reset so governance can be regenerated from this seed.
+This appendix is the original Spec Kit `/constitution` prompt. It is historical input only. Engineering governance is [.specify/memory/constitution.md](../.specify/memory/constitution.md) (v1.0.0). Amend that file via `/speckit-constitution` when non-negotiable mandates change.
 
 Establish the project constitution for Potsure: the non-negotiable principles that every later phase (specify, plan, tasks, implement) must obey. Generate a set of clearly named, numbered, testable principles, each with a short rationale, focused on code quality, testing and maintainability, plus the security and documentation mandates below.
 

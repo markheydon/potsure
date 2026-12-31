@@ -3,7 +3,7 @@
 # Conventions
 
 **Project:** Potsure  
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-31
 
 When in doubt, follow this file. Significant architecture changes need an ADR.
 
@@ -108,7 +108,7 @@ Governance: **[ADR-0001: Web design system and UI kit](adr/adr-0001-web-design-s
 
 ## Testing
 
-Align with the regenerated constitution once it exists. Until then, keep golden parsing tests and independently verified budgeting results as described in [docs/product-specification.md](docs/product-specification.md).
+Align with [.specify/memory/constitution.md](.specify/memory/constitution.md) (testing discipline, Playwright for key UI journeys). Keep golden parsing tests and independently verified budgeting results as described in [docs/product-specification.md](docs/product-specification.md).
 
 - **xUnit v3** with Microsoft.Testing.Platform.
 - **NSubstitute** when mocks are required.

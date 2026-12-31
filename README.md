@@ -21,7 +21,8 @@ dotnet test Potsure.slnx -c Release --no-build
 | `docs/` | Guides and reference ([index](docs/README.md): product spec, deployment, Dev Container, [design system](docs/design-system.md)) |
 | `ROADMAP.md` | Programme roadmap for v1 epics |
 | `AGENTS.md` | Cursor agent operating rules |
-| `.specify/memory/constitution.md` | Project constitution (Spec Kit governance; regeneration pending) |
+| `.specify/memory/constitution.md` | Project constitution (Spec Kit governance, v1.0.0) |
+| `.specify/extensions/` | Optional Spec Kit workflow extensions (for example bug triage under `bug/`) |
 | `specs/` | Epic roadmaps and later numbered feature specifications |
 | `.cursor/rules/` | File-scoped agent constraints |
 | `.agents/skills/` | Project skills (ADR, docs, code review, BlazorBlueprint, Aspire) |

@@ -1,7 +1,7 @@
 # Goals
 
 **Project:** Potsure  
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-31
 
 Detailed v1 behaviour: [docs/product-specification.md](docs/product-specification.md). Delivery slices: [ROADMAP.md](ROADMAP.md).
 
