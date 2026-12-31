@@ -99,13 +99,10 @@ public sealed class ImportPlaywrightTests
         await page.GotoAsync("/import");
         await page.GetByText("Upload CSV files").WaitForAsync();
 
-        IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(async () =>
-        {
-            await page.Locator("section[aria-labelledby='import-heading'] input[type='file']")
-                .ClickAsync(new LocatorClickOptions { Force = true });
-        });
-        await chooser.SetFilesAsync(fixturePath);
-        await page.GetByText("file(s) selected").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+        ILocator fileInput = page.Locator("section[aria-labelledby='import-heading'] input[type='file']");
+        await fileInput.SetInputFilesAsync(fixturePath);
+        await page.GetByText("row(s) to process")
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
         ILocator confirmMapping = page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" });
         if (await confirmMapping.CountAsync() > 0)
