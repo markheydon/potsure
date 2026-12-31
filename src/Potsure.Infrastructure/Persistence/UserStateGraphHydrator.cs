@@ -8,7 +8,6 @@ public static class UserStateGraphHydrator
     public static void Hydrate(UserStateDocument document)
     {
         Dictionary<Guid, BudgetCategoryEntity> categoriesById = document.BudgetCategories.ToDictionary(c => c.Id);
-        Dictionary<Guid, StatementUploadEntity> uploadsById = document.StatementUploads.ToDictionary(u => u.Id);
         Dictionary<Guid, MonzoAccountAssociationEntity> monzoById = document.MonzoAccounts.ToDictionary(m => m.Id);
 
         foreach (BudgetProfileEntity profile in document.BudgetProfiles)
@@ -43,14 +42,6 @@ public static class UserStateGraphHydrator
             if (categoriesById.TryGetValue(pot.CategoryId, out BudgetCategoryEntity? category))
             {
                 pot.Category = category;
-            }
-        }
-
-        foreach (TransactionEntity transaction in document.Transactions)
-        {
-            if (uploadsById.TryGetValue(transaction.UploadBatchId, out StatementUploadEntity? upload))
-            {
-                transaction.UploadBatch = upload;
             }
         }
     }

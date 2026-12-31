@@ -158,7 +158,10 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 
 app.UseRequestLocalization();
 
-app.UseHttpsRedirection();
+if (!app.Configuration.GetValue("Testing:DisableHttpsRedirection", false))
+{
+    app.UseHttpsRedirection();
+}
 app.UseAntiforgery();
 
 if (deployment.Mode == DeploymentMode.Hosted)

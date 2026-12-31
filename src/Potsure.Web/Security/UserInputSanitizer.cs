@@ -1,3 +1,5 @@
+using Potsure.Statements;
+
 namespace Potsure.Web.Security;
 
 /// <summary>
@@ -6,7 +8,10 @@ namespace Potsure.Web.Security;
 public static class UserInputSanitizer
 {
     private const int MaxLabelLength = 200;
-    private const long MaxUploadBytes = 10 * 1024 * 1024;
+    /// <summary>
+    /// Maximum CSV upload size (see <see cref="MonzoImportLimits.MaxUploadBytes"/>).
+    /// </summary>
+    public const long MaxUploadBytes = MonzoImportLimits.MaxUploadBytes;
 
     /// <summary>
     /// Trims and bounds free-text labels entered in forms.

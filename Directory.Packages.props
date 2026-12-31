@@ -13,6 +13,7 @@
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
     <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.2" />
   </ItemGroup>
 
   <!-- BlazorBlueprint UI -->
@@ -64,5 +65,6 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
   </ItemGroup>
 </Project>

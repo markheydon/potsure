@@ -75,16 +75,6 @@ public sealed class PaymentAnchorRefreshTests
         };
         db.BudgetCategories.Add(category);
 
-        Guid uploadId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = uploadId,
-            OwnerKey = owner,
-            FileName = "test.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
         RecurringExpenseEntity expense = new()
         {
             Id = Guid.NewGuid(),
@@ -111,7 +101,6 @@ public sealed class PaymentAnchorRefreshTests
             Type = "Card payment",
             Name = "Power Co",
             Kind = TransactionKind.ExpenseDebit,
-            UploadBatchId = uploadId,
             DedupeKey = "power-mar",
         });
 

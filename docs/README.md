@@ -9,7 +9,7 @@
 | [dev-container.md](dev-container.md) | How-to | Reopen the repo in the Dev Container; HTTPS dev certificates |
 | [local-only-mode.md](local-only-mode.md) | Explanation | Single-user, no Identity, loopback binding |
 | [self-host.md](self-host.md) | How-to | Hosted versus local-only deployment modes and operator checklists |
-| [deployment-storage.md](deployment-storage.md) | Reference | Blob `userdata` container, Azurite, document `schemaVersion` |
+| [deployment-storage.md](deployment-storage.md) | Reference | Blob `userdata` container, Azurite, document `schemaVersion`, AppHost test coverage |
 | [deployment-database.md](deployment-database.md) | Explanation | Pointer: application data is not on Azure SQL / EF migrations |
 | [encryption.md](encryption.md) | How-to | Encryption verification checklist for hosted deployments |
 

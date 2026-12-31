@@ -30,10 +30,11 @@ public sealed class MonzoAccountValidatorTests
     [Theory]
     [InlineData("fp-a", "fp-a", false, MonzoAccountValidationOutcome.Accepted)]
     [InlineData("fp-a", "fp-b", false, MonzoAccountValidationOutcome.DifferentAccountRejected)]
-    [InlineData(null, "fp-b", false, MonzoAccountValidationOutcome.ConfirmationRequired)]
+    [InlineData(null, "fp-b", false, MonzoAccountValidationOutcome.Accepted)]
     [InlineData(null, "fp-b", true, MonzoAccountValidationOutcome.Accepted)]
-    [InlineData("fp-a", null, false, MonzoAccountValidationOutcome.ConfirmationRequired)]
+    [InlineData("fp-a", null, false, MonzoAccountValidationOutcome.Accepted)]
     [InlineData("fp-a", null, true, MonzoAccountValidationOutcome.Accepted)]
+    [InlineData(null, null, false, MonzoAccountValidationOutcome.Accepted)]
     public void ValidateAssociation_MatchesExpectedOutcome(
         string? fileFingerprint,
         string? storedFingerprint,

@@ -41,7 +41,7 @@ Hosted v1 allows **open registration** (any email can create an account). Intern
 | Dev / test ACA | Hosted smoke | Private storage account, min replicas 0–1, Identity sign-in |
 | Production ACA | v1.0.0 gate | TLS ingress, storage service encryption, managed identity to blob container |
 
-Replica policy: financial state is per-user JSON in blob storage; scale web when container access is healthy (quickstart Scenario **8c**).
+Replica policy: financial state is per-user JSON in blob storage; scale web when blob container access is healthy (AppHost `WaitFor(userdata)`; see [deployment-storage.md](./deployment-storage.md)).
 
 ## Related documentation
 

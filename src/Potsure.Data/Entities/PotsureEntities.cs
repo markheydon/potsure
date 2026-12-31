@@ -85,6 +85,8 @@ public sealed class MonzoAccountAssociationEntity
 
     public string? AccountFingerprint { get; set; }
 
+    public DateTimeOffset? EstablishedAt { get; set; }
+
     public bool ConfirmedByUser { get; set; }
 }
 
@@ -113,8 +115,6 @@ public sealed class TransactionEntity
     public TransactionKind Kind { get; set; }
 
     public Guid UploadBatchId { get; set; }
-
-    public StatementUploadEntity UploadBatch { get; set; } = null!;
 
     public string DedupeKey { get; set; } = string.Empty;
 
@@ -202,35 +202,3 @@ public sealed class AssignmentEntity
     public DateTimeOffset ConfirmedAt { get; set; }
 }
 
-public enum StatementUploadStatus
-{
-    Pending,
-    Completed,
-    Failed,
-    RolledBack,
-}
-
-public sealed class StatementUploadEntity
-{
-    public Guid Id { get; set; }
-
-    public string OwnerKey { get; set; } = string.Empty;
-
-    public string FileName { get; set; } = string.Empty;
-
-    public StatementUploadStatus Status { get; set; }
-
-    public int ImportedCount { get; set; }
-
-    public int SkippedCount { get; set; }
-
-    public int DedupedCount { get; set; }
-
-    public int TransferExcludedCount { get; set; }
-
-    public string SkippedReasonsJson { get; set; } = "[]";
-
-    public DateTimeOffset CreatedAt { get; set; }
-
-    public List<TransactionEntity> Transactions { get; set; } = [];
-}

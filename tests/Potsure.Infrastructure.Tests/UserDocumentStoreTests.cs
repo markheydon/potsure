@@ -44,7 +44,7 @@ public sealed class UserDocumentStoreTests
         FileUserDocumentStore store = new(Options.Create(new DocumentStoreOptions { DataDirectory = root }));
 
         DocumentLoadResult result = await store.LoadAsync("user-b", TestContext.Current.CancellationToken);
-        Assert.Equal(1, result.Document.SchemaVersion);
+        Assert.Equal(UserStateDocument.CurrentSchemaVersion, result.Document.SchemaVersion);
         Assert.NotNull(result.ETag);
     }
 }

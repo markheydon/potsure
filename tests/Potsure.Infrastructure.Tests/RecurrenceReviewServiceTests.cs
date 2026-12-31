@@ -46,16 +46,6 @@ public sealed class RecurrenceReviewServiceTests
         db.RecurringExpenses.Add(rejected);
 
         DateOnly start = new(2026, 1, 1);
-        Guid uploadId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = uploadId,
-            OwnerKey = owner,
-            FileName = "test.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
         for (int week = 0; week < 3; week++)
         {
             db.Transactions.Add(new TransactionEntity
@@ -68,7 +58,6 @@ public sealed class RecurrenceReviewServiceTests
                 Type = "Card payment",
                 Name = "Coffee Shop",
                 Kind = TransactionKind.ExpenseDebit,
-                UploadBatchId = uploadId,
                 DedupeKey = $"coffee-{week}",
             });
         }

@@ -31,7 +31,8 @@ tests/
 ├── Potsure.Recurrence.Tests/
 ├── Potsure.Reporting.Tests/
 ├── Potsure.Statements.Tests/
-├── Potsure.Web.Tests/        # Hosted Identity HTTP smoke via WebApplicationFactory
+├── Potsure.Web.Tests/        # WebApplicationFactory; Playwright UI smoke (file-backed document stores)
+├── Potsure.AppHost.Tests/    # Aspire.Hosting.Testing, Azurite userdata, AspireE2E Playwright
 └── …
 samples/
 └── monzo/                    # Placeholder for golden CSV fixtures (see README there)
@@ -113,7 +114,8 @@ Align with the regenerated constitution once it exists. Until then, keep golden 
 - **NSubstitute** when mocks are required.
 - **Built-in `Assert` only**  -  no FluentAssertions, Shouldly, Moq, NUnit, or MSTest.
 - **Golden-file tests** for Monzo statement parsing; **independently verified expected results** for the budgeting core (not snapshot-of-implementation checks alone).
-- **Area-appropriate tests** in matching `tests/Potsure.*.Tests` projects; hosted Identity HTTP smoke via `WebApplicationFactory` in `Potsure.Web.Tests`.
+- **Area-appropriate tests** in matching `tests/Potsure.*.Tests` projects; hosted Identity HTTP smoke via `WebApplicationFactory` in `Potsure.Web.Tests` (file document stores substitute blob for speed).
+- **Aspire integration** in `tests/Potsure.AppHost.Tests` (`Aspire.Hosting.Testing`, Azurite `userdata`, `Category=AspireE2E` Playwright); orchestration harnesses stay file-backed in `Potsure.Infrastructure.Tests`.
 - **Do not unit-test** Aspire AppHost resource modelling.
 - Test classes: `[ClassName]Tests`. Test methods: `Method_State_Expected`.
 
