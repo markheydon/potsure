@@ -17,20 +17,20 @@ public partial class ImportWizard
     private bool _mappingConfirmed;
     private string? _errorMessage;
     private StatementImportSessionResult? _sessionResult;
-    private StatementImportPreview? _preview;
+    private StatementImportBatchPreview? _batchPreview;
     private Dictionary<string, string> _columnMapping = new(StringComparer.Ordinal);
     private IReadOnlyList<FileUploadItem> _uploadFiles = Array.Empty<FileUploadItem>();
     private IReadOnlyList<PendingImportFile> _pendingFiles = Array.Empty<PendingImportFile>();
 
     private IReadOnlyList<string> MappingRequiredHeaders =>
-        _preview?.ColumnMapping.RequiredHeaders ?? Array.Empty<string>();
+        _batchPreview?.LayoutPreview.ColumnMapping.RequiredHeaders ?? Array.Empty<string>();
 
     private async Task OnUploadFilesChangedAsync(IReadOnlyList<FileUploadItem> files)
     {
         _uploadFiles = files;
         _errorMessage = null;
         _sessionResult = null;
-        _preview = null;
+        _batchPreview = null;
         _awaitingMappingConfirmation = false;
         _mappingConfirmed = false;
         _pendingFiles = Array.Empty<PendingImportFile>();
@@ -62,31 +62,44 @@ public partial class ImportWizard
             return;
         }
 
-        PendingImportFile previewFile = _pendingFiles[^1];
-        _isBusy = true;
         _errorMessage = null;
         try
         {
-            await using MemoryStream stream = new(previewFile.Content);
-            _preview = await ImportService.PreviewAsync(
-                stream,
-                previewFile.FileName,
-                userConfirmedAccount: false);
+            List<(string FileName, Stream Content)> previewInputs = new(_pendingFiles.Count);
+            foreach (PendingImportFile file in _pendingFiles)
+            {
+                previewInputs.Add((file.FileName, new MemoryStream(file.Content)));
+            }
 
-            if (!_preview.ColumnMapping.LayoutSupported)
+            try
+            {
+                _batchPreview = await ImportService.PreviewBatchAsync(
+                    previewInputs,
+                    userConfirmedAccount: false);
+            }
+            finally
+            {
+                foreach ((_, Stream stream) in previewInputs)
+                {
+                    await stream.DisposeAsync();
+                }
+            }
+
+            StatementImportPreview layoutPreview = _batchPreview.LayoutPreview;
+            if (!_batchPreview.HasLayoutSupportedFile)
             {
                 _errorMessage = MonzoLayoutMessages.UnsupportedLayoutMessage(
-                    _preview.ColumnMapping.MissingRequiredHeaders);
+                    layoutPreview.ColumnMapping.MissingRequiredHeaders);
                 _awaitingMappingConfirmation = false;
                 return;
             }
 
             _awaitingMappingConfirmation = true;
-            _columnMapping = BuildDefaultColumnMapping(_preview);
+            _columnMapping = BuildDefaultColumnMapping(layoutPreview);
 
             RememberedMonzoColumnMapping? remembered =
                 await ImportService.GetRememberedColumnMappingAsync();
-            if (remembered is not null && remembered.MatchesLayout(_preview.ColumnMapping.FileHeaders))
+            if (remembered is not null && remembered.MatchesLayout(layoutPreview.ColumnMapping.FileHeaders))
             {
                 _columnMapping = remembered.ColumnMap.ToDictionary(
                     static pair => pair.Key,
@@ -97,10 +110,6 @@ public partial class ImportWizard
         catch (Exception)
         {
             _errorMessage = "We could not read that file. Check the format and try again.";
-        }
-        finally
-        {
-            _isBusy = false;
         }
     }
 
@@ -151,7 +160,7 @@ public partial class ImportWizard
     private void ResetWizard()
     {
         _sessionResult = null;
-        _preview = null;
+        _batchPreview = null;
         _pendingFiles = Array.Empty<PendingImportFile>();
         _uploadFiles = Array.Empty<FileUploadItem>();
         _awaitingMappingConfirmation = false;

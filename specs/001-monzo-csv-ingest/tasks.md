@@ -264,3 +264,21 @@ Per plan.md: `src/Potsure.Statements`, `src/Potsure.Infrastructure/Features/Impo
 **Purpose**: Close gaps found by `/speckit-converge` (2026-12-30, post Phase 12).
 
 - [X] T069 Populate failed-row `ExpandedRowLine` date, amount, and payee or name from the source CSV when a row fails parse or field validation (extend `MonzoParseError` / `RowFromParseError` and import row-message construction; golden or Infrastructure assertion for a non-GBP or invalid-date row) per FR-008, US3/AC2, and T067 (partial)
+
+## Phase 14: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-31, post Phase 13).
+
+- [X] T070 On column-mapping confirmation, aggregate **total data rows** (header excluded) and preview validation messages across every file in `_pendingFiles`, not only `_pendingFiles[^1]`; show batch totals before import per FR-007 and US1/AC2 (`ImportWizard.razor`, `ImportWizard.razor.cs`, optional `PreviewAsync` batch helper) (partial)
+- [X] T071 Use `MonzoParseResult.TotalDataLineCount` (not successfully parsed row count alone) for pre-import row totals in `StatementImportPreview` and `ImportWizard` copy so pre-import metrics match post-import **rows processed** per FR-007 and spec edge-case clarifications (`StatementImportService.PreviewAsync`, `ImportWizard.razor`) (contradicts)
+- [X] T072 When rejecting a file for `RejectedLimits` after parse, set per-file `RowsProcessed` to `TotalDataLineCount` while net new, duplicate, and failed import tallies remain zero; extend Infrastructure limit tests per FR-007 and spec edge cases (`StatementImportService.ProcessFileInSessionAsync`, `RejectedFile` helper) (partial)
+- [X] T073 Complete FR-012 alignment: remove durable `StatementImportSession`/`StatementUpload` entities and repositories from the user-state graph (or migrate documents to drop legacy collections), keeping only transactions and `MonzoAccountAssociation`; update hydrator, schema migrator, and tests that seed upload entities per `data-model.md` and plan gap table (partial)
+
+## Phase 15: Convergence
+
+**Purpose**: Close gaps found by `/speckit-converge` (2026-12-31, post Phase 14).
+
+- [X] T074 Stop using the last file's layout as the gate for the whole batch on mapping confirmation; scan every selected file (or adopt the first layout-supported file for the mapping table) so a valid Monzo CSV still reaches import when a sibling fails layout per US1/AC2 and FR-002 (`StatementImportService.PreviewBatchAsync`, `ImportWizard.razor.cs`) (contradicts)
+- [X] T075 Set per-file `RowsProcessed` to `MonzoParseResult.TotalDataLineCount` on `RejectedAccount` after parse (not zero) while net new, duplicate, and failed-row tallies stay zero per FR-007 and spec edge cases (`StatementImportService.ProcessFileInSessionAsync`, `RejectedFile`) (partial)
+- [X] T076 Set per-file `RowsProcessed` on `RolledBack` to the counted `TotalDataLineCount` when parse completed before the unexpected stop; extend `SimulatedMidFileFailure_RollsBackFailedFile_KeepsPriorFileInSession` per FR-007 (`StatementImportService` catch path, `StatementImportSessionTests`) (partial)
+- [X] T077 Add Infrastructure test asserting `PreviewBatchAsync` sums `TotalDataLineCount` and preview parse errors across two fixtures and that pre-import totals match post-import session roll-up for the same files per T070/FR-007 (`StatementImportSessionTests` or dedicated preview test) (missing)

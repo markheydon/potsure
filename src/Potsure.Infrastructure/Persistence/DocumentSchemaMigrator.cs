@@ -26,6 +26,11 @@ public sealed class DocumentSchemaMigrator
             document = ApplyVersion1To2(document);
         }
 
+        if (document.SchemaVersion < 3)
+        {
+            document = ApplyVersion2To3(document);
+        }
+
         if (document.SchemaVersion > UserStateDocument.CurrentSchemaVersion)
         {
             throw new InvalidOperationException(
@@ -43,7 +48,6 @@ public sealed class DocumentSchemaMigrator
         document.BankPots ??= [];
         document.MonzoAccounts ??= [];
         document.Transactions ??= [];
-        document.StatementUploads ??= [];
         document.IncomeSources ??= [];
         document.RecurringExpenses ??= [];
         document.Assignments ??= [];
@@ -53,17 +57,17 @@ public sealed class DocumentSchemaMigrator
     private static UserStateDocument ApplyVersion1To2(UserStateDocument document)
     {
         document.SchemaVersion = 2;
-        document.StatementImportSessions ??= [];
         foreach (MonzoAccountAssociationEntity account in document.MonzoAccounts)
         {
             account.EstablishedAt ??= account.ConfirmedByUser ? DateTimeOffset.UtcNow : null;
         }
 
-        foreach (StatementUploadEntity upload in document.StatementUploads)
-        {
-            upload.AmbiguityWarningCount = 0;
-        }
+        return document;
+    }
 
+    private static UserStateDocument ApplyVersion2To3(UserStateDocument document)
+    {
+        document.SchemaVersion = 3;
         return document;
     }
 }

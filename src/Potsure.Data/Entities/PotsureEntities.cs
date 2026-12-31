@@ -90,29 +90,6 @@ public sealed class MonzoAccountAssociationEntity
     public bool ConfirmedByUser { get; set; }
 }
 
-public sealed class StatementImportSessionEntity
-{
-    public Guid Id { get; set; }
-
-    public string OwnerKey { get; set; } = string.Empty;
-
-    public DateTimeOffset StartedAt { get; set; }
-
-    public DateTimeOffset? CompletedAt { get; set; }
-
-    public int AcceptedCount { get; set; }
-
-    public int DuplicateCount { get; set; }
-
-    public int FailedRowCount { get; set; }
-
-    public int AmbiguityWarningCount { get; set; }
-
-    public string OutcomeSummaryJson { get; set; } = "[]";
-
-    public List<StatementUploadEntity> Uploads { get; set; } = [];
-}
-
 public sealed class TransactionEntity
 {
     public Guid Id { get; set; }
@@ -138,8 +115,6 @@ public sealed class TransactionEntity
     public TransactionKind Kind { get; set; }
 
     public Guid UploadBatchId { get; set; }
-
-    public StatementUploadEntity UploadBatch { get; set; } = null!;
 
     public string DedupeKey { get; set; } = string.Empty;
 
@@ -227,41 +202,3 @@ public sealed class AssignmentEntity
     public DateTimeOffset ConfirmedAt { get; set; }
 }
 
-public enum StatementUploadStatus
-{
-    Pending,
-    Completed,
-    Failed,
-    RolledBack,
-}
-
-public sealed class StatementUploadEntity
-{
-    public Guid Id { get; set; }
-
-    public Guid? ImportSessionId { get; set; }
-
-    public StatementImportSessionEntity? ImportSession { get; set; }
-
-    public string OwnerKey { get; set; } = string.Empty;
-
-    public string FileName { get; set; } = string.Empty;
-
-    public StatementUploadStatus Status { get; set; }
-
-    public int ImportedCount { get; set; }
-
-    public int SkippedCount { get; set; }
-
-    public int DedupedCount { get; set; }
-
-    public int AmbiguityWarningCount { get; set; }
-
-    public int TransferExcludedCount { get; set; }
-
-    public string SkippedReasonsJson { get; set; } = "[]";
-
-    public DateTimeOffset CreatedAt { get; set; }
-
-    public List<TransactionEntity> Transactions { get; set; } = [];
-}

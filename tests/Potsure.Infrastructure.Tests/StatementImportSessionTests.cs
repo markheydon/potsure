@@ -22,8 +22,6 @@ public sealed class StatementImportSessionTests
         StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
         PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
 
-        int uploadsBefore = await db.StatementUploads.CountAsync(TestContext.Current.CancellationToken);
-
         await using FileStream validStream = File.OpenRead(validPath);
         await using FileStream invalidStream = File.OpenRead(invalidPath);
         StatementImportSessionResult result = await importService.ImportSessionAsync(
@@ -40,7 +38,6 @@ public sealed class StatementImportSessionTests
         Assert.Contains("Missing required columns", result.Files[1].FileMessages[0], StringComparison.Ordinal);
         Assert.Contains("Date", result.Files[1].FileMessages[0], StringComparison.Ordinal);
         Assert.Contains("Currency", result.Files[1].FileMessages[0], StringComparison.Ordinal);
-        Assert.Equal(uploadsBefore, await db.StatementUploads.CountAsync(TestContext.Current.CancellationToken));
         Assert.True(await db.Transactions.CountAsync(TestContext.Current.CancellationToken) > 0);
     }
 
@@ -133,6 +130,7 @@ public sealed class StatementImportSessionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(FileImportStatus.RejectedLimits, result.Files[1].Status);
+        Assert.Equal(MonzoImportLimits.MaxDataRowsPerFile + 1, result.Files[1].RowsProcessed);
         Assert.Equal(0, result.Files[1].NetNewStoredCount);
         Assert.True(result.Files[0].NetNewStoredCount > 0);
         Assert.True(await db.Transactions.CountAsync(TestContext.Current.CancellationToken) > 0);
@@ -167,6 +165,8 @@ public sealed class StatementImportSessionTests
             Assert.True(result.Files[0].NetNewStoredCount > 0);
             Assert.Equal(FileImportStatus.RolledBack, result.Files[1].Status);
             Assert.Equal(0, result.Files[1].NetNewStoredCount);
+            Assert.Equal(result.Files[0].RowsProcessed, result.Files[1].RowsProcessed);
+            Assert.True(result.Files[1].RowsProcessed > 0);
 
             int storedCount = await db.Transactions.CountAsync(TestContext.Current.CancellationToken);
             Assert.Equal(result.Files[0].NetNewStoredCount, storedCount);
@@ -207,6 +207,7 @@ public sealed class StatementImportSessionTests
 
         FileImportResult file = Assert.Single(result.Files);
         Assert.Equal(FileImportStatus.RejectedLimits, file.Status);
+        Assert.Equal(MonzoImportLimits.MaxDataRowsPerFile + 1, file.RowsProcessed);
         Assert.Equal(0, file.NetNewStoredCount);
         Assert.Equal(0, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
     }
@@ -218,22 +219,12 @@ public sealed class StatementImportSessionTests
         const string payee = "Ambiguous Cafe";
         DateOnly date = new(2026, 10, 5);
         const decimal amount = -4.50m;
-        Guid seedUploadId = Guid.NewGuid();
-
         ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
         await using AsyncServiceScope scope = provider.CreateAsyncScope();
         StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
         PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
 
         await db.EnsureLoadedAsync(TestContext.Current.CancellationToken);
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = seedUploadId,
-            OwnerKey = owner,
-            FileName = "seed.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
         for (int i = 0; i < 2; i++)
         {
             db.Transactions.Add(new TransactionEntity
@@ -247,7 +238,6 @@ public sealed class StatementImportSessionTests
                 Type = "Card payment",
                 Name = payee,
                 Kind = TransactionKind.ExpenseDebit,
-                UploadBatchId = seedUploadId,
                 DedupeKey = $"seed-{i}",
             });
         }
@@ -321,6 +311,54 @@ public sealed class StatementImportSessionTests
         Assert.Equal(new DateOnly(2026, 10, 11), line.TransactionDate);
         Assert.Equal(-10.00m, line.Amount);
         Assert.Equal("Foreign Merchant", line.PayeeOrName);
+    }
+
+    [Fact]
+    public async Task PreviewBatchAsync_SumsDataRowsAndMatchesImportSessionRollUp()
+    {
+        const string owner = "preview-batch-rollup-owner";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+
+        List<(string FileName, Stream Content)> previewStreams =
+        [
+            ("a.csv", new MemoryStream(csvBytes)),
+            ("b.csv", new MemoryStream(csvBytes)),
+        ];
+        try
+        {
+            StatementImportBatchPreview batch = await importService.PreviewBatchAsync(
+                previewStreams,
+                userConfirmedAccount: false,
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.True(batch.HasLayoutSupportedFile);
+            Assert.True(batch.TotalDataRowCount > 0);
+            Assert.Equal(
+                batch.LayoutPreview.ColumnMapping.FileHeaders.Count,
+                batch.LayoutPreview.ColumnMapping.FileHeaders.Distinct(StringComparer.Ordinal).Count());
+
+            StatementImportSessionResult session = await importService.ImportSessionAsync(
+                [
+                    new ImportSessionFileRequest("a.csv", new MemoryStream(csvBytes)),
+                    new ImportSessionFileRequest("b.csv", new MemoryStream(csvBytes)),
+                ],
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(batch.TotalDataRowCount, session.RowsProcessed);
+            Assert.Equal(session.Files.Sum(f => f.RowsProcessed), batch.TotalDataRowCount);
+        }
+        finally
+        {
+            foreach ((_, Stream stream) in previewStreams)
+            {
+                await stream.DisposeAsync();
+            }
+        }
     }
 
     [Fact]

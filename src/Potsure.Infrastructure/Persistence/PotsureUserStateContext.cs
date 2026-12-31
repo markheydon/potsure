@@ -30,11 +30,6 @@ public sealed class PotsureUserStateContext
 
     public DocumentSet<TransactionEntity> Transactions => CreateSet(() => document.Transactions);
 
-    public DocumentSet<StatementUploadEntity> StatementUploads => CreateSet(() => document.StatementUploads);
-
-    public DocumentSet<StatementImportSessionEntity> StatementImportSessions =>
-        CreateSet(() => document.StatementImportSessions);
-
     public DocumentSet<IncomeSourceEntity> IncomeSources => CreateSet(() => document.IncomeSources);
 
     public DocumentSet<RecurringExpenseEntity> RecurringExpenses => CreateSet(() => document.RecurringExpenses);
@@ -114,8 +109,6 @@ public sealed class PotsureUserStateContext
         document.BankPots.Clear();
         document.MonzoAccounts.Clear();
         document.Transactions.Clear();
-        document.StatementUploads.Clear();
-        document.StatementImportSessions.Clear();
         document.IncomeSources.Clear();
         document.RecurringExpenses.Clear();
         document.Assignments.Clear();
@@ -141,10 +134,6 @@ public sealed class PotsureUserStateContext
             pot.Category = null!;
         }
 
-        foreach (TransactionEntity transaction in document.Transactions)
-        {
-            transaction.UploadBatch = null!;
-        }
     }
 
     private void MergeNestedAggregatesIntoLists()

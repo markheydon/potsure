@@ -27,9 +27,16 @@ public sealed record StatementImportSummary(
 
 public sealed record StatementImportPreview(
     MonzoColumnMappingPreview ColumnMapping,
-    int ParsedRowCount,
+    int TotalDataRowCount,
     int ParseErrorCount,
     bool RequiresAccountConfirmation,
+    IReadOnlyList<string> PreviewErrors);
+
+public sealed record StatementImportBatchPreview(
+    StatementImportPreview LayoutPreview,
+    bool HasLayoutSupportedFile,
+    int TotalDataRowCount,
+    int ParseErrorCount,
     IReadOnlyList<string> PreviewErrors);
 
 public sealed class StatementImportService(
@@ -104,7 +111,7 @@ public sealed class StatementImportService(
 
             return new StatementImportPreview(
                 mapping,
-                parseResult.Rows.Count,
+                parseResult.TotalDataLineCount,
                 parseResult.Errors.Count,
                 requiresConfirmation,
                 previewErrors);
@@ -116,6 +123,55 @@ public sealed class StatementImportService(
                 File.Delete(tempPath);
             }
         }
+    }
+
+    public async Task<StatementImportBatchPreview> PreviewBatchAsync(
+        IReadOnlyList<(string FileName, Stream Content)> files,
+        bool userConfirmedAccount,
+        IReadOnlyDictionary<string, string>? columnMap = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (files.Count == 0)
+        {
+            throw new ArgumentException("At least one file is required.", nameof(files));
+        }
+
+        StatementImportPreview? mappingPreview = null;
+        StatementImportPreview? firstPreview = null;
+        bool hasLayoutSupportedFile = false;
+        int totalDataRows = 0;
+        int totalParseErrors = 0;
+        List<string> allPreviewErrors = [];
+
+        foreach ((string fileName, Stream content) in files)
+        {
+            StatementImportPreview filePreview = await PreviewAsync(
+                content,
+                fileName,
+                userConfirmedAccount,
+                columnMap,
+                cancellationToken);
+            firstPreview ??= filePreview;
+            if (filePreview.ColumnMapping.LayoutSupported)
+            {
+                hasLayoutSupportedFile = true;
+                mappingPreview ??= filePreview;
+            }
+
+            totalDataRows += filePreview.TotalDataRowCount;
+            totalParseErrors += filePreview.ParseErrorCount;
+            foreach (string error in filePreview.PreviewErrors)
+            {
+                allPreviewErrors.Add($"{fileName}: {error}");
+            }
+        }
+
+        return new StatementImportBatchPreview(
+            mappingPreview ?? firstPreview!,
+            hasLayoutSupportedFile,
+            totalDataRows,
+            totalParseErrors,
+            allPreviewErrors);
     }
 
     public async Task<StatementImportSessionResult> ImportSessionAsync(
@@ -256,6 +312,7 @@ public sealed class StatementImportService(
         Guid fileCorrelationId = Guid.NewGuid();
         bool committed = false;
         bool importBatchMutated = false;
+        int rowsProcessed = 0;
         List<Guid> transactionIdsThisFile = [];
         List<RowMessage> rowMessages = [];
         try
@@ -292,7 +349,12 @@ public sealed class StatementImportService(
             if (limitMessage is not null)
             {
                 rowMessages.Add(StatementImportOutcomeBuilder.FileLevelMessage(limitMessage));
-                return RejectedFile(fileCorrelationId, fileRequest.FileName, FileImportStatus.RejectedLimits, rowMessages);
+                return RejectedFile(
+                    fileCorrelationId,
+                    fileRequest.FileName,
+                    FileImportStatus.RejectedLimits,
+                    rowMessages,
+                    rowsProcessed: parseResult.TotalDataLineCount);
             }
 
             foreach (MonzoParseError error in parseResult.Errors)
@@ -311,10 +373,15 @@ public sealed class StatementImportService(
             {
                 string reason = accountResult.Detail ?? "Different Monzo account.";
                 rowMessages.Add(StatementImportOutcomeBuilder.FileLevelMessage(reason));
-                return RejectedFile(fileCorrelationId, fileRequest.FileName, FileImportStatus.RejectedAccount, rowMessages);
+                return RejectedFile(
+                    fileCorrelationId,
+                    fileRequest.FileName,
+                    FileImportStatus.RejectedAccount,
+                    rowMessages,
+                    rowsProcessed: parseResult.TotalDataLineCount);
             }
 
-            int rowsProcessed = parseResult.TotalDataLineCount;
+            rowsProcessed = parseResult.TotalDataLineCount;
 
             if (parseResult.Rows.Count == 0)
             {
@@ -478,7 +545,7 @@ public sealed class StatementImportService(
                     fileCorrelationId,
                     fileRequest.FileName,
                     FileImportStatus.RolledBack,
-                    rowsProcessed: 0,
+                    rowsProcessed,
                     netNewStored: 0,
                     duplicateCount: 0,
                     failedRowCount: 0,
@@ -539,12 +606,13 @@ public sealed class StatementImportService(
         Guid uploadId,
         string fileName,
         FileImportStatus status,
-        List<RowMessage> rowMessages) =>
+        List<RowMessage> rowMessages,
+        int rowsProcessed = 0) =>
         StatementImportOutcomeBuilder.BuildFileResult(
             uploadId,
             fileName,
             status,
-            rowsProcessed: 0,
+            rowsProcessed,
             netNewStored: 0,
             duplicateCount: 0,
             failedRowCount: rowMessages.Count(m => m.RowNumber > 0 && m.Kind == RowImportKind.Failed),

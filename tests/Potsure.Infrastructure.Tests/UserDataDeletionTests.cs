@@ -142,8 +142,6 @@ public sealed class UserDataDeletionTests
         await using (AsyncServiceScope seedScope = providerA.CreateAsyncScope())
         {
             PotsureUserStateContext db = seedScope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
-            StatementUploadEntity upload = CreateUpload(ownerA);
-            db.StatementUploads.Add(upload);
             db.Transactions.Add(new TransactionEntity
             {
                 Id = Guid.NewGuid(),
@@ -155,7 +153,6 @@ public sealed class UserDataDeletionTests
                 Name = "Coffee",
                 Kind = TransactionKind.ExpenseDebit,
                 DedupeKey = "a-coffee",
-                UploadBatchId = upload.Id,
             });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
@@ -176,8 +173,6 @@ public sealed class UserDataDeletionTests
         await using (AsyncServiceScope seedScope = providerB.CreateAsyncScope())
         {
             PotsureUserStateContext db = seedScope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
-            StatementUploadEntity upload = CreateUpload(ownerB);
-            db.StatementUploads.Add(upload);
             db.Transactions.Add(new TransactionEntity
             {
                 Id = Guid.NewGuid(),
@@ -189,22 +184,11 @@ public sealed class UserDataDeletionTests
                 Name = "Tea",
                 Kind = TransactionKind.ExpenseDebit,
                 DedupeKey = "b-tea",
-                UploadBatchId = upload.Id,
             });
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             Assert.Equal(1, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
         }
     }
-
-    private static StatementUploadEntity CreateUpload(string ownerKey) =>
-        new()
-        {
-            Id = Guid.NewGuid(),
-            OwnerKey = ownerKey,
-            FileName = "test.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        };
 
     private sealed class DenyReauthenticationGate : IExportReauthenticationGate
     {

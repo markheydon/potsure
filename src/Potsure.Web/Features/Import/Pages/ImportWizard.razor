@@ -25,20 +25,20 @@ else if (_sessionResult is not null)
 }
 else
 {
-    @if (_awaitingMappingConfirmation && _preview is not null)
+    @if (_awaitingMappingConfirmation && _batchPreview is not null)
     {
         <PotsureSection Title="Confirm column mapping"
                         AdditionalAttributes="@(new Dictionary<string, object> { ["aria-label"] = "Confirm column mapping" })">
             <div class="bb:flex bb:flex-wrap bb:items-center bb:gap-2">
-                <BbBadge Variant="BadgeVariant.SoftSuccess">@_preview.ParsedRowCount row(s) ready</BbBadge>
-                @if (_preview.ParseErrorCount > 0)
+                <BbBadge Variant="BadgeVariant.SoftSuccess">@_batchPreview.TotalDataRowCount row(s) to process</BbBadge>
+                @if (_batchPreview.ParseErrorCount > 0)
                 {
-                    <BbBadge Variant="BadgeVariant.SoftWarning">@_preview.ParseErrorCount row(s) skipped</BbBadge>
+                    <BbBadge Variant="BadgeVariant.SoftWarning">@_batchPreview.ParseErrorCount row(s) skipped</BbBadge>
                 }
             </div>
             <BbTypographyMuted>
-                We detected a Monzo export with @_preview.ParsedRowCount row(s) ready to import
-                (@_preview.ParseErrorCount row(s) skipped due to validation errors).
+                We detected Monzo export@( _pendingFiles.Count > 1 ? "s" : string.Empty ) with @_batchPreview.TotalDataRowCount row(s) to process
+                (@_batchPreview.ParseErrorCount row(s) skipped due to validation errors).
                 @if (_pendingFiles.Count > 1)
                 {
                     <span> Mapping applies to all @_pendingFiles.Count files in this session.</span>
@@ -61,7 +61,7 @@ else
                                     <BbSelectValue Placeholder="Select header" />
                                 </BbSelectTrigger>
                                 <BbSelectContent>
-                                    @foreach (string fileHeader in _preview.ColumnMapping.FileHeaders)
+                                    @foreach (string fileHeader in _batchPreview.LayoutPreview.ColumnMapping.FileHeaders)
                                     {
                                         <BbSelectItem TValue="string" Value="@fileHeader" Text="@fileHeader" />
                                     }
@@ -71,20 +71,20 @@ else
                     </BbDataTableColumn>
                     <BbDataTableColumn TData="string" TValue="string"
                                        Header="Status"
-                                       Property="@(header => _preview.ColumnMapping.MissingRequiredHeaders.Contains(header) ? "Missing" : "Detected")" />
+                                       Property="@(header => _batchPreview.LayoutPreview.ColumnMapping.MissingRequiredHeaders.Contains(header) ? "Missing" : "Detected")" />
                 </Columns>
             </BbDataTable>
-            @if (_preview.PreviewErrors.Count > 0)
+            @if (_batchPreview.PreviewErrors.Count > 0)
             {
                 <BbCollapsible>
                     <BbCollapsibleTrigger>
                         <BbButton Variant="ButtonVariant.Outline">
-                            Preview validation messages (@_preview.PreviewErrors.Count)
+                            Preview validation messages (@_batchPreview.PreviewErrors.Count)
                         </BbButton>
                     </BbCollapsibleTrigger>
                     <BbCollapsibleContent Class="bb:pt-2">
                         <BbItemGroup>
-                            @foreach (string message in _preview.PreviewErrors.Take(20))
+                            @foreach (string message in _batchPreview.PreviewErrors.Take(20))
                             {
                                 <BbItem>
                                     <BbItemTitle>@message</BbItemTitle>

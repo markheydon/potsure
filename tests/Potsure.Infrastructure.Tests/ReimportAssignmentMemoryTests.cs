@@ -47,16 +47,6 @@ public sealed class ReimportAssignmentMemoryTests
         };
         db.RecurringExpenses.Add(expense);
 
-        Guid uploadId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = uploadId,
-            OwnerKey = owner,
-            FileName = "test.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
         TransactionEntity debit = new()
         {
             Id = Guid.NewGuid(),
@@ -67,7 +57,6 @@ public sealed class ReimportAssignmentMemoryTests
             Type = "Card payment",
             Name = "Coffee Shop",
             Kind = TransactionKind.ExpenseDebit,
-            UploadBatchId = uploadId,
             DedupeKey = "coffee-1",
         };
         db.Transactions.Add(debit);
@@ -136,16 +125,6 @@ public sealed class ReimportAssignmentMemoryTests
         };
         db.RecurringExpenses.Add(expense);
 
-        Guid uploadId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = uploadId,
-            OwnerKey = owner,
-            FileName = "first.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
         TransactionEntity firstDebit = new()
         {
             Id = Guid.NewGuid(),
@@ -156,7 +135,6 @@ public sealed class ReimportAssignmentMemoryTests
             Type = "Card payment",
             Name = "Corner Cafe",
             Kind = TransactionKind.ExpenseDebit,
-            UploadBatchId = uploadId,
             DedupeKey = "cafe-1",
         };
         db.Transactions.Add(firstDebit);
@@ -176,15 +154,6 @@ public sealed class ReimportAssignmentMemoryTests
             null,
             TestContext.Current.CancellationToken);
 
-        Guid secondUploadId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = secondUploadId,
-            OwnerKey = owner,
-            FileName = "second.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
         db.Transactions.Add(new TransactionEntity
         {
             Id = Guid.NewGuid(),
@@ -195,7 +164,6 @@ public sealed class ReimportAssignmentMemoryTests
             Type = "Card payment",
             Name = "Corner Cafe",
             Kind = TransactionKind.ExpenseDebit,
-            UploadBatchId = secondUploadId,
             DedupeKey = "cafe-2",
         });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);

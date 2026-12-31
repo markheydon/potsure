@@ -39,16 +39,6 @@ public sealed class BudgetedIncomeSuggestionTests
         };
         db.IncomeSources.Add(monthly);
 
-        Guid batchId = Guid.NewGuid();
-        db.StatementUploads.Add(new StatementUploadEntity
-        {
-            Id = batchId,
-            OwnerKey = owner,
-            FileName = "test.csv",
-            Status = StatementUploadStatus.Completed,
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
         db.Transactions.Add(new TransactionEntity
         {
             Id = Guid.NewGuid(),
@@ -59,7 +49,6 @@ public sealed class BudgetedIncomeSuggestionTests
             Type = "BACS",
             Name = "Employer Ltd",
             Kind = TransactionKind.IncomeCredit,
-            UploadBatchId = batchId,
             DedupeKey = "income-1",
         });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
