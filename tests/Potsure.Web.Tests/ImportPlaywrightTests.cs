@@ -99,19 +99,15 @@ public sealed class ImportPlaywrightTests
         await page.GotoAsync("/import");
         await page.GetByText("Upload CSV files").WaitForAsync();
 
-        ILocator fileInput = page.Locator("section[aria-labelledby='import-heading'] input[type='file']");
-        await fileInput.SetInputFilesAsync(fixturePath);
-        await page.GetByText("row(s) to process")
-            .WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
-
-        ILocator confirmMapping = page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" });
-        if (await confirmMapping.CountAsync() > 0)
+        ILocator fileInput = page.Locator("section[aria-labelledby='import-heading'] input[type='file']").Last;
+        IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(async () =>
         {
-            await confirmMapping.ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
-            return;
-        }
-
-        await page.GetByRole(AriaRole.Button, new() { Name = "Import" })
+            await fileInput.ClickAsync(new LocatorClickOptions { Force = true });
+        });
+        await chooser.SetFilesAsync(fixturePath);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" })
+            .WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" })
             .ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
     }
 
