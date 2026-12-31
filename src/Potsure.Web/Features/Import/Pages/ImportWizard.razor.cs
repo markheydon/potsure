@@ -143,7 +143,18 @@ public partial class ImportWizard
                 requests.Add(new ImportSessionFileRequest(file.FileName, new MemoryStream(file.Content)));
             }
 
-            _sessionResult = await ImportService.ImportSessionAsync(requests, _columnMapping);
+            try
+            {
+                _sessionResult = await ImportService.ImportSessionAsync(requests, _columnMapping);
+            }
+            finally
+            {
+                foreach (ImportSessionFileRequest request in requests)
+                {
+                    await request.Content.DisposeAsync();
+                }
+            }
+
             _awaitingMappingConfirmation = false;
         }
         catch (Exception)

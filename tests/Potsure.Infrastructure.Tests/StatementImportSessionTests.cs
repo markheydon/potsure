@@ -174,6 +174,39 @@ public sealed class StatementImportSessionTests
                 "No transactions were kept from this file.",
                 result.Files[1].FileMessages[0],
                 StringComparison.Ordinal);
+            Assert.True(await db.MonzoAccounts.CountAsync(TestContext.Current.CancellationToken) > 0);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", previousFault);
+        }
+    }
+
+    [Fact]
+    public async Task SimulatedMidFileFailure_DoesNotPersistMonzoAssociationWhenOnlyFileRollsBack()
+    {
+        const string owner = "session-rollback-no-association";
+        const string faultFileName = "only-file-rollback.csv";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        string? previousFault = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE");
+        Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", faultFileName);
+        try
+        {
+            ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+            await using AsyncServiceScope scope = provider.CreateAsyncScope();
+            StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+            PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+            StatementImportSessionResult result = await importService.ImportSessionAsync(
+                [new ImportSessionFileRequest(faultFileName, new MemoryStream(csvBytes))],
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            FileImportResult file = Assert.Single(result.Files);
+            Assert.Equal(FileImportStatus.RolledBack, file.Status);
+            Assert.Equal(0, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0, await db.MonzoAccounts.CountAsync(TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -287,6 +320,34 @@ public sealed class StatementImportSessionTests
             "Download a fresh CSV export from Monzo",
             Assert.Single(file.FileMessages),
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AllRowsFailValidation_DoesNotEmitNoTransactionRowsMessage()
+    {
+        const string owner = "session-all-rows-fail";
+        const string csv = """
+            Transaction ID,Date,Time,Type,Name,Amount,Currency
+            ,01/10/2026,12:00:00,Card payment,Shop A,-1.00,USD
+            ,02/10/2026,12:00:00,Card payment,Shop B,-2.00,USD
+            """;
+
+        ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+
+        StatementImportSessionResult result = await importService.ImportSessionAsync(
+            [new ImportSessionFileRequest("all-usd.csv", new MemoryStream(Encoding.UTF8.GetBytes(csv)))],
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        FileImportResult file = Assert.Single(result.Files);
+        Assert.Equal(FileImportStatus.Completed, file.Status);
+        Assert.Equal(2, file.RowsProcessed);
+        Assert.Equal(2, file.FailedRowCount);
+        Assert.Equal(0, file.NetNewStoredCount);
+        Assert.DoesNotContain(
+            file.FileMessages,
+            m => m.Contains(MonzoImportUserMessages.NoTransactionRowsInFile, StringComparison.Ordinal));
     }
 
     [Fact]

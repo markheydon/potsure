@@ -385,8 +385,12 @@ public sealed class StatementImportService(
 
             if (parseResult.Rows.Count == 0)
             {
-                rowMessages.Add(StatementImportOutcomeBuilder.FileLevelMessage(
-                    MonzoImportUserMessages.NoTransactionRowsInFile));
+                if (parseResult.TotalDataLineCount == 0 || parseResult.Errors.Count == 0)
+                {
+                    rowMessages.Add(StatementImportOutcomeBuilder.FileLevelMessage(
+                        MonzoImportUserMessages.NoTransactionRowsInFile));
+                }
+
                 return StatementImportOutcomeBuilder.BuildFileResult(
                     fileCorrelationId,
                     fileRequest.FileName,
@@ -486,6 +490,13 @@ public sealed class StatementImportService(
             {
                 importBatchMutated = true;
                 dbContext.Transactions.AddRange(entities);
+                await dbContext.SaveChangesAsync(cancellationToken);
+                ThrowIfSimulatedMidFileFailure(fileRequest.FileName);
+                committed = true;
+            });
+
+            await UserStateExecutionStrategy.ExecuteAsync(async () =>
+            {
                 EnsureMonzoAssociation(fileDerivedFingerprint, association);
                 await profileSeeder.EnsureProfileAsync(persistChanges: false, cancellationToken);
 
@@ -499,8 +510,6 @@ public sealed class StatementImportService(
                     cancellationToken);
 
                 await dbContext.SaveChangesAsync(cancellationToken);
-                ThrowIfSimulatedMidFileFailure(fileRequest.FileName);
-                committed = true;
             });
 
             logger.LogInformation(
