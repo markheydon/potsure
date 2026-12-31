@@ -492,7 +492,6 @@ public sealed class StatementImportService(
                 dbContext.Transactions.AddRange(entities);
                 await dbContext.SaveChangesAsync(cancellationToken);
                 ThrowIfSimulatedMidFileFailure(fileRequest.FileName);
-                committed = true;
             });
 
             await UserStateExecutionStrategy.ExecuteAsync(async () =>
@@ -509,7 +508,9 @@ public sealed class StatementImportService(
                     persistChanges: false,
                     cancellationToken);
 
+                ThrowIfSimulatedSideEffectFailure(fileRequest.FileName);
                 await dbContext.SaveChangesAsync(cancellationToken);
+                committed = true;
             });
 
             logger.LogInformation(
@@ -673,6 +674,19 @@ public sealed class StatementImportService(
             && string.Equals(fileName, simulatedFile, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Simulated mid-file import failure for automated tests.");
+        }
+    }
+
+    /// <summary>
+    /// Test-only fault injection when <c>POTSURE_SIMULATE_IMPORT_SIDE_EFFECT_FAILURE</c> matches the file name.
+    /// </summary>
+    private static void ThrowIfSimulatedSideEffectFailure(string fileName)
+    {
+        string? simulatedFile = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_SIDE_EFFECT_FAILURE");
+        if (simulatedFile is not null
+            && string.Equals(fileName, simulatedFile, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Simulated import side-effect failure for automated tests.");
         }
     }
 

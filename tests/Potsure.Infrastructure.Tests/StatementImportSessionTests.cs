@@ -183,6 +183,38 @@ public sealed class StatementImportSessionTests
     }
 
     [Fact]
+    public async Task SimulatedSideEffectFailure_RollsBackSavedTransactions()
+    {
+        const string owner = "session-side-effect-rollback";
+        const string faultFileName = "side-effect-failure.csv";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        string? previousFault = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_SIDE_EFFECT_FAILURE");
+        Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_SIDE_EFFECT_FAILURE", faultFileName);
+        try
+        {
+            ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+            await using AsyncServiceScope scope = provider.CreateAsyncScope();
+            StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+            PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+            StatementImportSessionResult result = await importService.ImportSessionAsync(
+                [new ImportSessionFileRequest(faultFileName, new MemoryStream(csvBytes))],
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            FileImportResult file = Assert.Single(result.Files);
+            Assert.Equal(FileImportStatus.RolledBack, file.Status);
+            Assert.Equal(0, await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0, await db.MonzoAccounts.CountAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_SIDE_EFFECT_FAILURE", previousFault);
+        }
+    }
+
+    [Fact]
     public async Task SimulatedMidFileFailure_DoesNotPersistMonzoAssociationWhenOnlyFileRollsBack()
     {
         const string owner = "session-rollback-no-association";
