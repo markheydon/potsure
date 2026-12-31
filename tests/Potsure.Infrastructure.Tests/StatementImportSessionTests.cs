@@ -183,6 +183,52 @@ public sealed class StatementImportSessionTests
     }
 
     [Fact]
+    public async Task RolledBackMiddleFile_DoesNotBlockLaterFileWithSameContent()
+    {
+        const string owner = "session-rollback-dedupe-keys";
+        const string faultFileName = "rollback-middle.csv";
+        string goldenPath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "monzo-golden-valid.csv");
+        byte[] csvBytes = await File.ReadAllBytesAsync(goldenPath, TestContext.Current.CancellationToken);
+
+        string? previousFault = Environment.GetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE");
+        Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", faultFileName);
+        try
+        {
+            ServiceProvider provider = DocumentStoreTestHarness.BuildProvider(owner);
+            await using AsyncServiceScope scope = provider.CreateAsyncScope();
+            StatementImportService importService = scope.ServiceProvider.GetRequiredService<StatementImportService>();
+            PotsureUserStateContext db = scope.ServiceProvider.GetRequiredService<PotsureUserStateContext>();
+
+            const string uniqueCsv = """
+                Transaction ID,Date,Time,Type,Name,Amount,Currency
+                tx_rollback_unique,15/10/2026,09:30:00,Card payment,Rolled Back Cafe,-12.34,GBP
+                """;
+            byte[] uniqueBytes = Encoding.UTF8.GetBytes(uniqueCsv);
+
+            StatementImportSessionResult result = await importService.ImportSessionAsync(
+                [
+                    new ImportSessionFileRequest("first.csv", new MemoryStream(csvBytes)),
+                    new ImportSessionFileRequest(faultFileName, new MemoryStream(uniqueBytes)),
+                    new ImportSessionFileRequest("retry.csv", new MemoryStream(uniqueBytes)),
+                ],
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(3, result.Files.Count);
+            Assert.Equal(FileImportStatus.Completed, result.Files[0].Status);
+            Assert.Equal(FileImportStatus.RolledBack, result.Files[1].Status);
+            Assert.Equal(FileImportStatus.Completed, result.Files[2].Status);
+            Assert.Equal(1, result.Files[2].NetNewStoredCount);
+            Assert.Equal(
+                result.Files[0].NetNewStoredCount + 1,
+                await db.Transactions.CountAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("POTSURE_SIMULATE_IMPORT_FAILURE", previousFault);
+        }
+    }
+
+    [Fact]
     public async Task SimulatedSideEffectFailure_RollsBackSavedTransactions()
     {
         const string owner = "session-side-effect-rollback";

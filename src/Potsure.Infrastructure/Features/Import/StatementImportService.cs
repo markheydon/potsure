@@ -416,6 +416,7 @@ public sealed class StatementImportService(
             }
 
             List<TransactionEntity> entities = [];
+            HashSet<TransactionDedupeKey> pendingSessionKeys = [];
             int crossFileDuplicateCount = 0;
             int ambiguityCount = 0;
             int transferExcluded = 0;
@@ -423,7 +424,7 @@ public sealed class StatementImportService(
             foreach (MonzoCsvRow row in withinFile.UniqueRows)
             {
                 TransactionDedupeKey key = TransactionDeduplicator.CreateKey(row);
-                if (!sessionKeys.Add(key))
+                if (sessionKeys.Contains(key))
                 {
                     crossFileDuplicateCount++;
                     string duplicateReason = sessionKeySourceFiles.TryGetValue(key, out string? earlierFile)
@@ -436,7 +437,10 @@ public sealed class StatementImportService(
                     continue;
                 }
 
-                sessionKeySourceFiles[key] = fileRequest.FileName;
+                if (!pendingSessionKeys.Add(key))
+                {
+                    continue;
+                }
 
                 if (string.IsNullOrWhiteSpace(row.MonzoTransactionId))
                 {
@@ -512,6 +516,12 @@ public sealed class StatementImportService(
                 await dbContext.SaveChangesAsync(cancellationToken);
                 committed = true;
             });
+
+            foreach (TransactionDedupeKey pendingKey in pendingSessionKeys)
+            {
+                sessionKeys.Add(pendingKey);
+                sessionKeySourceFiles[pendingKey] = fileRequest.FileName;
+            }
 
             logger.LogInformation(
                 "Statement import {UploadId} completed for owner {OwnerKey}: imported {ImportedCount}, deduped {DedupedCount}, skipped {SkippedCount}",
