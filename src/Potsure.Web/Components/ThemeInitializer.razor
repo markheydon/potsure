@@ -1,0 +1,14 @@
+@inject ThemeService ThemeService
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@* Prerender must stay off: ThemeService marks itself initialized when JS interop is unavailable. *@
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !ThemeService.IsInitialized)
+        {
+            await ThemeService.InitializeAsync();
+        }
+    }
+}

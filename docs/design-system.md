@@ -45,10 +45,30 @@ Use `BbButton`, `BbInput`, `BbDataTable`, `BbAlert`, and chart components direct
 - The app may compile a small Tailwind bundle in `wwwroot/css/` for unprefixed utilities used on shell markup; do not `@source` the BlazorBlueprint package from that build.
 - Load order in `App.razor`: Potsure theme CSS, then `css/potsure-components.css`, then `blazorblueprint.css`, then `css/app.css`. Keep `theme-init.js` as a blocking script after stylesheets.
 
+## Host shell (`App.razor`)
+
+The host page is not only stylesheet wiring. It also carries BlazorBlueprint integrations that must stay aligned with upstream guides.
+
+### Reconnection overlay
+
+Blazor Server expects static `#components-reconnect-modal` markup in the host HTML. If it is missing, the runtime injects a plain fallback overlay that does not use theme CSS variables, which breaks readability in dark mode (white panel, illegible text).
+
+Keep the `bb-reconnect-dialog` structure in `App.razor` (alongside `Routes`), matching BlazorBlueprint's documented reconnection markup: `data-when` state spans, action buttons, and framework hook element ids such as `components-reconnect-current-attempt`. The framework toggles visibility on those blocks; do not rename or remove the hook ids. Styling comes from `blazorblueprint.css` and follows `--background`, `--foreground`, and related tokens on `<html>`, including before a circuit is live (`theme-init.js`).
+
+`tests/Potsure.Web.Tests/HostReconnectMarkupTests.cs` pins the presence of the modal and key child structure.
+
+### Theme initialisation
+
+`Components/ThemeInitializer.razor` is a zero-UI interactive component mounted immediately before `Routes`. On the first interactive render it calls `ThemeService.InitializeAsync()` so BlazorBlueprint `theme.js` registers persisted light/dark state early on every circuit, including after enhanced navigation between statically rendered Identity pages.
+
+Use `InteractiveServerRenderMode(prerender: false)` on `ThemeInitializer`. Prerender would run without JS interop and mark `ThemeService` as initialised, which blocks a real initialisation pass and can leave auth routes out of sync with `localStorage`.
+
+`theme-init.js` still applies the saved theme before first paint; `ThemeInitializer` complements that by activating the mutation guard and service state once the circuit connects.
+
 ## Accessibility and themes
 
 - Meet NFR-8: keyboard navigation, visible focus, sensible heading order (`PotsurePageHeader` / `BbSectionHeader`), and `aria-*` on charts and nav where the page already does so.
-- Support light and dark via the `.dark` class ( `BbDarkModeToggle` ). Check contrast for product tokens in both modes.
+- Support light and dark via the `.dark` class (`BbDarkModeToggle` on `MainLayout` and `AuthLayout`). Check contrast for product tokens in both modes, including the reconnection overlay and account pages.
 
 ## Future native clients
 
