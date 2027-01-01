@@ -7,6 +7,9 @@ namespace Potsure.AppHost.Tests;
 [Trait("Category", "AspireE2E")]
 public sealed class ImportAspirePlaywrightTests(PotsureAppHostFixture host)
 {
+    private const string FileInputSelector =
+        "section[aria-labelledby='import-heading'] input[type='file']";
+
     [Fact(DisableParallelization = true)]
     public async Task Import_GoldenCsv_ShowsAcceptedTransactionCount()
     {
@@ -115,10 +118,17 @@ public sealed class ImportAspirePlaywrightTests(PotsureAppHostFixture host)
         await page.GotoAsync("/import");
         await page.GetByText("Upload CSV files").WaitForAsync();
 
-        ILocator fileInput = page.Locator("section[aria-labelledby='import-heading'] input[type='file']").Last;
+        ILocator fileInput = page.Locator(FileInputSelector).Last;
+        await fileInput.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Attached,
+            Timeout = 60_000,
+        });
+        await WaitForSizedFileInputAsync(page);
+
         IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(async () =>
         {
-            await fileInput.ClickAsync(new LocatorClickOptions { Force = true });
+            await fileInput.ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
         });
         await chooser.SetFilesAsync(fixturePath);
         await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" })
@@ -126,4 +136,28 @@ public sealed class ImportAspirePlaywrightTests(PotsureAppHostFixture host)
         await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" })
             .ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
     }
+
+    /// <summary>
+    /// Waits until the dropzone file input has been laid out.
+    /// </summary>
+    /// <remarks>
+    /// The upload input is an absolutely positioned transparent overlay on the dropzone, so it
+    /// has no size until the dropzone has been laid out. The wizard is prerendered, so the
+    /// "Upload CSV files" text can be observed before the overlay has any dimensions. A click
+    /// on a zero-sized element fails outright, so the upload would fail intermittently.
+    /// </remarks>
+    private static Task<IJSHandle> WaitForSizedFileInputAsync(IPage page) =>
+        page.WaitForFunctionAsync(
+            $$"""
+            () => {
+                const input = document.querySelector("{{FileInputSelector}}");
+                if (!input) {
+                    return false;
+                }
+                const rect = input.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+            }
+            """,
+            null,
+            new PageWaitForFunctionOptions { Timeout = 60_000, PollingInterval = 50 });
 }

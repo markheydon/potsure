@@ -7,6 +7,9 @@ namespace Potsure.Web.Tests;
 [Trait("Category", "Playwright")]
 public sealed class ImportPlaywrightTests
 {
+    private const string FileInputSelector =
+        "section[aria-labelledby='import-heading'] input[type='file']";
+
     private readonly PlaywrightWebHostFixture _host;
 
     public ImportPlaywrightTests(PlaywrightWebHostFixture host) => _host = host;
@@ -99,10 +102,17 @@ public sealed class ImportPlaywrightTests
         await page.GotoAsync("/import");
         await page.GetByText("Upload CSV files").WaitForAsync();
 
-        ILocator fileInput = page.Locator("section[aria-labelledby='import-heading'] input[type='file']").Last;
+        ILocator fileInput = page.Locator(FileInputSelector).Last;
+        await fileInput.WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Attached,
+            Timeout = 60_000,
+        });
+        await WaitForSizedFileInputAsync(page);
+
         IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(async () =>
         {
-            await fileInput.ClickAsync(new LocatorClickOptions { Force = true });
+            await fileInput.ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
         });
         await chooser.SetFilesAsync(fixturePath);
         await page.GetByRole(AriaRole.Button, new() { Name = "Confirm mapping and import" })
@@ -111,4 +121,27 @@ public sealed class ImportPlaywrightTests
             .ClickAsync(new LocatorClickOptions { Timeout = 60_000 });
     }
 
+    /// <summary>
+    /// Waits until the dropzone file input has been laid out.
+    /// </summary>
+    /// <remarks>
+    /// The upload input is an absolutely positioned transparent overlay on the dropzone, so it
+    /// has no size until the dropzone has been laid out. The wizard is prerendered, so the
+    /// "Upload CSV files" text can be observed before the overlay has any dimensions. A click
+    /// on a zero-sized element fails outright, so the upload would fail intermittently.
+    /// </remarks>
+    private static Task<IJSHandle> WaitForSizedFileInputAsync(IPage page) =>
+        page.WaitForFunctionAsync(
+            $$"""
+            () => {
+                const input = document.querySelector("{{FileInputSelector}}");
+                if (!input) {
+                    return false;
+                }
+                const rect = input.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+            }
+            """,
+            null,
+            new PageWaitForFunctionOptions { Timeout = 60_000, PollingInterval = 50 });
 }
