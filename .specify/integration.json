@@ -2,12 +2,17 @@
   "version": "1.5.1",
   "integration_state_schema": 1,
   "installed_integrations": [
-    "cursor-agent"
+    "cursor-agent",
+    "opencode"
   ],
   "integration_settings": {
     "cursor-agent": {
       "script": "py",
       "invoke_separator": "-"
+    },
+    "opencode": {
+      "script": "py",
+      "invoke_separator": "."
     }
   },
   "integration": "cursor-agent",
