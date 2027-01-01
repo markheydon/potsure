@@ -30,6 +30,11 @@
       "resolved": "ghcr.io/markheydon/devcontainer-features/dev-agent-tools@sha256:13cc35114ffce44250896ef60baed7c70bc7ce18c7365105d5f70b5f76500042",
       "integrity": "sha256:13cc35114ffce44250896ef60baed7c70bc7ce18c7365105d5f70b5f76500042"
     },
+    "ghcr.io/markheydon/devcontainer-features/opencode-cli:1": {
+      "version": "1.0.0",
+      "resolved": "ghcr.io/markheydon/devcontainer-features/opencode-cli@sha256:4399f6801434818766b1dac14530ed3edd33e2cfa710ff4c60b1b7072baa06c8",
+      "integrity": "sha256:4399f6801434818766b1dac14530ed3edd33e2cfa710ff4c60b1b7072baa06c8"
+    },
     "ghcr.io/markheydon/devcontainer-features/spec-kit:1": {
       "version": "1.0.8",
       "resolved": "ghcr.io/markheydon/devcontainer-features/spec-kit@sha256:bdfed96da71c2336dddf4cfbee5baddd4b8d3c64fdee62166fa67aaf1c79bbe1",
