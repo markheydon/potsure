@@ -1,7 +1,7 @@
 {
   "integration": "opencode",
   "version": "1.5.1",
-  "installed_at": "2027-01-01T17:31:55.919767+00:00",
+  "installed_at": "2027-01-01T19:15:17.305915+00:00",
   "files": {
     ".opencode/commands/speckit.analyze.md": "047fd8c6a28d31dd6179eef46d7219d96690d08d4b32181bd80309593116c4b4",
     ".opencode/commands/speckit.clarify.md": "715c48edcf6b7efdadb48f7aec4500ac93cfafe79d5eef335cde79056431caa5",
